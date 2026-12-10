@@ -1,0 +1,21 @@
+﻿# Gradle
+.gradle/
+build/
+app/build/
+
+# Android Studio / IDE
+.idea/
+*.iml
+captures/
+
+# Keystore de firma
+*.jks
+*.keystore
+
+# Salidas
+dist/
+backup/
+
+# Sistema
+Thumbs.db
+.DS_Store

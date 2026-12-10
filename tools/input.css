@@ -1,0 +1,152 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+  font-family: "Inter";
+  src: url("fonts/inter-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-forest-base text-slate-100 font-sans antialiased;
+    background-image:
+      radial-gradient(900px 500px at 15% -10%, rgba(198, 242, 78, 0.09), transparent 60%),
+      radial-gradient(700px 420px at 110% 10%, rgba(94, 234, 212, 0.07), transparent 60%);
+    background-attachment: fixed;
+  }
+
+  button,
+  a,
+  input,
+  select {
+    @apply outline-none;
+  }
+
+  :focus-visible {
+    @apply ring-2 ring-lime/70 ring-offset-2 ring-offset-forest-base rounded-lg;
+  }
+
+  ::selection {
+    background: rgba(198, 242, 78, 0.3);
+  }
+}
+
+@layer components {
+  .glass {
+    background: rgba(9, 20, 15, 0.82);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
+  .card {
+    @apply bg-forest-card border border-forest-border rounded-2xl;
+  }
+
+  .chip {
+    @apply px-3 py-1.5 rounded-full text-xs font-bold border border-forest-border text-gray-400 bg-forest-card transition whitespace-nowrap;
+  }
+
+  .chip.active {
+    @apply bg-lime text-forest-base border-lime shadow-glow;
+  }
+
+  .stat-tile {
+    @apply bg-forest-card border border-forest-border rounded-2xl p-3 flex flex-col gap-0.5;
+  }
+
+  .stat-label {
+    @apply text-[10px] uppercase tracking-wider text-gray-500 font-bold;
+  }
+
+  .stat-value {
+    @apply text-lg font-extrabold text-white leading-none;
+  }
+
+  .nav-btn {
+    @apply flex flex-col items-center gap-1 text-[10px] font-semibold text-gray-500 transition;
+  }
+
+  .nav-btn.active {
+    @apply text-lime;
+  }
+
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Fondo topográfico sutil */
+.topo {
+  background-color: #0a1710;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' viewBox='0 0 260 260'%3E%3Cg fill='none' stroke='%23C6F24E' stroke-opacity='0.10' stroke-width='1'%3E%3Cpath d='M-20 70 C 40 20, 90 120, 160 70 S 270 20, 330 70'/%3E%3Cpath d='M-20 110 C 40 60, 90 160, 160 110 S 270 60, 330 110'/%3E%3Cpath d='M-20 150 C 40 100, 90 200, 160 150 S 270 100, 330 150'/%3E%3Cpath d='M-20 190 C 40 140, 90 240, 160 190 S 270 140, 330 190'/%3E%3Cpath d='M-20 230 C 40 180, 90 280, 160 230 S 270 180, 330 230'/%3E%3Cellipse cx='150' cy='150' rx='40' ry='26'/%3E%3Cellipse cx='150' cy='150' rx='62' ry='40'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 260px 260px;
+}
+
+/* Mapa */
+.map-shell {
+  @apply relative rounded-2xl overflow-hidden border border-forest-border;
+  background-color: #0a1710;
+}
+.map-shell .leaflet-container {
+  background: transparent;
+  font-family: inherit;
+}
+.map-shell .leaflet-tile {
+  filter: brightness(0.82) saturate(0.72) contrast(1.08);
+}
+.map-shell .leaflet-control-attribution {
+  background: rgba(7, 17, 12, 0.7);
+  color: #7c9184;
+  font-size: 9px;
+}
+.map-shell .leaflet-control-attribution a {
+  color: #a8c0b0;
+}
+.leaflet-pulse {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #c6f24e;
+  border: 3px solid rgba(7, 17, 12, 0.9);
+  box-shadow: 0 0 0 6px rgba(198, 242, 78, 0.2);
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.pulse-dot {
+  animation: pulseDot 1.6s ease-in-out infinite;
+}
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.85); }
+}
+
+.slide-up {
+  animation: slideUp 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.safe-bottom {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.5rem);
+}
+
+/* Respeta el tamaño de letra elegido por el sistema en la primera apertura */
+html.text-lg-app { font-size: 112.5%; }
+html.text-xl-app { font-size: 125%; }

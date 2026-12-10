@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#07110C" id="theme-color-meta">
+    <title>TrailGrip · Senderismo y rutas</title>
+    <link rel="stylesheet" href="vendor/leaflet.css">
+    <link rel="stylesheet" href="app.css">
+</head>
+<body class="min-h-screen pb-28 md:pb-10">
+
+    <!-- Cabecera -->
+    <header class="sticky top-0 z-40 glass border-b border-forest-border">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <button onclick="switchTab('home')" class="flex items-center gap-2.5 shrink-0" aria-label="Ir al inicio de TrailGrip">
+                <span class="bg-gradient-to-tr from-lime to-mint p-2 rounded-xl text-forest-base">
+                    <i data-lucide="mountain-snow" class="w-5 h-5 stroke-[2.5]"></i>
+                </span>
+                <span class="text-lg font-extrabold tracking-wider">TRAIL<span class="text-lime">GRIP</span></span>
+            </button>
+
+            <nav class="hidden md:flex items-center gap-1 bg-forest-base p-1.5 rounded-2xl border border-forest-border" aria-label="Navegación principal">
+                <button onclick="switchTab('home')" id="nav-home" class="nav-btn-desktop px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
+                    <i data-lucide="home" class="w-4 h-4"></i> Inicio
+                </button>
+                <button onclick="switchTab('routes')" id="nav-routes" class="nav-btn-desktop px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
+                    <i data-lucide="map" class="w-4 h-4"></i> Rutas
+                </button>
+                <button onclick="switchTab('record')" id="nav-record" class="nav-btn-desktop px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
+                    <i data-lucide="footprints" class="w-4 h-4"></i> Grabar
+                </button>
+                <button onclick="switchTab('diary')" id="nav-diary" class="nav-btn-desktop px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
+                    <i data-lucide="notebook-pen" class="w-4 h-4"></i> Diario
+                </button>
+                <button onclick="switchTab('profile')" id="nav-profile" class="nav-btn-desktop px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2">
+                    <i data-lucide="user-round" class="w-4 h-4"></i> Mi progreso
+                </button>
+            </nav>
+
+            <div class="flex items-center gap-2">
+                <button onclick="toggleUnits()" id="unit-btn" class="bg-forest-card hover:bg-forest-soft text-xs font-bold px-3 py-2 rounded-xl border border-forest-border transition" aria-label="Cambiar unidades entre métrico e imperial">
+                    <span id="unit-label" class="text-lime font-extrabold">KM</span>
+                </button>
+                <button onclick="switchTab('profile')" id="account-btn" class="bg-forest-card hover:bg-forest-soft px-2 py-1.5 rounded-xl border border-forest-border transition flex items-center gap-2" aria-label="Abrir mi progreso y cuenta">
+                    <span id="account-avatar" class="w-7 h-7 rounded-lg bg-gradient-to-tr from-lime to-mint text-forest-base text-xs font-black flex items-center justify-center">TR</span>
+                    <span id="account-name" class="hidden lg:block text-[11px] text-gray-300 max-w-[120px] truncate">Senderista</span>
+                </button>
+            </div>
+        </div>
+        <!-- Aviso de grabación activa -->
+        <button id="rec-banner" onclick="switchTab('record')" class="hidden w-full bg-lime text-forest-base text-[11px] font-extrabold py-1.5 flex items-center justify-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-forest-base pulse-dot"></span>
+            Grabando <span id="rec-banner-text" class="num">00:00</span> · toca para volver
+        </button>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+
+        <!-- ================= INICIO ================= -->
+        <section id="screen-home" class="screen space-y-7">
+            <div class="relative rounded-3xl overflow-hidden border border-forest-border min-h-[350px] flex items-end">
+                <div id="hero-cover" class="absolute inset-0"></div>
+                <div class="absolute inset-0 bg-gradient-to-t from-forest-base via-forest-base/45 to-transparent"></div>
+                <div class="relative p-6 sm:p-10 space-y-4 w-full">
+                    <span class="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-lime bg-lime/10 border border-lime/25 px-2.5 py-1 rounded-full">
+                        <i data-lucide="leaf" class="w-3 h-3"></i> Gratis · sin anuncios · funciona sin señal
+                    </span>
+                    <h1 class="text-4xl sm:text-5xl font-black leading-[1.05]">El sendero<br><span class="text-lime">te espera.</span></h1>
+                    <p class="text-sm text-gray-300 max-w-md">Registra tus caminatas con GPS, descubre rutas y guarda cada cumbre. Lo que otras apps cobran, aquí es gratis.</p>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="switchTab('record')" class="bg-lime hover:bg-lime-dark text-forest-base font-extrabold px-5 py-3 rounded-xl text-sm transition flex items-center gap-2">
+                            <i data-lucide="play" class="w-4 h-4"></i> Comenzar salida
+                        </button>
+                        <button onclick="switchTab('routes')" class="bg-forest-card/80 hover:bg-forest-soft border border-forest-border text-white font-bold px-5 py-3 rounded-xl text-sm transition flex items-center gap-2">
+                            <i data-lucide="map" class="w-4 h-4"></i> Explorar rutas
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-gray-500 flex items-center gap-3 flex-wrap">
+                        <span class="flex items-center gap-1"><i data-lucide="wifi-off" class="w-3.5 h-3.5"></i> GPS sin internet</span>
+                        <span class="flex items-center gap-1"><i data-lucide="infinity" class="w-3.5 h-3.5"></i> Rutas ilimitadas</span>
+                        <span class="flex items-center gap-1"><i data-lucide="heart" class="w-3.5 h-3.5"></i> Sin suscripción</span>
+                    </p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 sm:gap-3" id="home-stats"></div>
+
+            <div class="space-y-3">
+                <div class="flex items-end justify-between">
+                    <div>
+                        <h2 class="text-lg font-extrabold">Rutas destacadas</h2>
+                        <p class="text-[11px] text-gray-500">Selección de senderos en Venezuela</p>
+                    </div>
+                    <button onclick="switchTab('routes')" class="text-[11px] font-bold text-lime flex items-center gap-1">Ver todas <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></button>
+                </div>
+                <div id="home-near" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+            </div>
+
+            <div class="space-y-3" id="home-last-wrap"></div>
+
+            <div class="card p-5 flex items-start gap-4 bg-gradient-to-br from-forest-card to-forest-soft">
+                <span class="w-11 h-11 rounded-2xl bg-sand/10 text-sand flex items-center justify-center shrink-0">
+                    <i data-lucide="shield-check" class="w-5 h-5"></i>
+                </span>
+                <div class="space-y-1">
+                    <h3 class="text-sm font-extrabold">Antes de salir</h3>
+                    <p class="text-xs text-gray-400 leading-relaxed">Avisa a alguien tu ruta y hora de regreso, lleva agua para toda la caminata y revisa el clima. La montaña se disfruta con calma.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= RUTAS ================= -->
+        <section id="screen-routes" class="screen hidden space-y-4">
+            <div>
+                <h1 class="text-2xl font-black">Rutas</h1>
+                <p class="text-xs text-gray-500">Senderos verificados con datos de distancia, desnivel y dificultad</p>
+            </div>
+
+            <div class="relative">
+                <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500"></i>
+                <input id="route-search" type="search" placeholder="Buscar por nombre, lugar o etiqueta..." aria-label="Buscar rutas"
+                    class="w-full bg-forest-card border border-forest-border rounded-xl pl-10 pr-10 py-3 text-sm placeholder:text-gray-600 focus:border-lime/50 transition">
+                <button id="route-search-clear" onclick="clearRouteSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white" aria-label="Limpiar búsqueda">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="diff-chips" role="group" aria-label="Filtrar por dificultad">
+                <button class="chip active" data-diff="all">Todas</button>
+                <button class="chip" data-diff="Fácil">Fácil</button>
+                <button class="chip" data-diff="Moderada">Moderada</button>
+                <button class="chip" data-diff="Exigente">Exigente</button>
+                <button class="chip" data-diff="fav">★ Favoritas</button>
+                <span class="flex-1"></span>
+                <select id="route-sort" class="bg-forest-card border border-forest-border rounded-xl px-3 py-2 text-xs text-gray-300 shrink-0" aria-label="Ordenar rutas">
+                    <option value="pop">Recomendadas</option>
+                    <option value="distance">Menor distancia</option>
+                    <option value="gain">Mayor desnivel</option>
+                    <option value="duration">Menor duración</option>
+                </select>
+            </div>
+
+            <p id="route-count" class="text-[11px] text-gray-500 font-semibold"></p>
+            <div id="routes-grid" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+        </section>
+
+        <!-- ================= GRABAR ================= -->
+        <section id="screen-record" class="screen hidden space-y-4">
+            <div>
+                <h1 class="text-2xl font-black">Grabar salida</h1>
+                <p class="text-xs text-gray-500">GPS de alta precisión · funciona sin conexión</p>
+            </div>
+
+            <div id="record-idle" class="space-y-4">
+                <div class="card topo p-6 space-y-4">
+                    <div class="flex items-center gap-3">
+                        <span class="w-12 h-12 rounded-2xl bg-lime/10 text-lime flex items-center justify-center">
+                            <i data-lucide="footprints" class="w-6 h-6"></i>
+                        </span>
+                        <div>
+                            <h2 class="text-lg font-extrabold">Salida libre</h2>
+                            <p class="text-[11px] text-gray-500">Elige una ruta o camina donde quieras</p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="record-route-select" class="block text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1.5">Ruta (opcional)</label>
+                        <select id="record-route-select" class="w-full bg-forest-base border border-forest-border rounded-xl px-3 py-3 text-sm">
+                            <option value="">Salida libre (sin ruta)</option>
+                        </select>
+                    </div>
+
+                    <button id="record-start" class="w-full bg-lime hover:bg-lime-dark text-forest-base font-extrabold py-4 rounded-xl text-sm transition flex items-center justify-center gap-2">
+                        <i data-lucide="navigation" class="w-4 h-4"></i> Comenzar a grabar
+                    </button>
+                    <p class="text-[10px] text-gray-500 text-center leading-snug">Al empezar se te pedirá permiso de ubicación. El GPS del teléfono funciona sin datos ni wifi.</p>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <div class="stat-tile items-center text-center">
+                        <i data-lucide="satellite" class="w-4 h-4 text-mint"></i>
+                        <span class="stat-label">Sin internet</span>
+                    </div>
+                    <div class="stat-tile items-center text-center">
+                        <i data-lucide="battery-full" class="w-4 h-4 text-lime"></i>
+                        <span class="stat-label">Ahorro batería</span>
+                    </div>
+                    <div class="stat-tile items-center text-center">
+                        <i data-lucide="activity" class="w-4 h-4 text-sand"></i>
+                        <span class="stat-label">Alta precisión</span>
+                    </div>
+                </div>
+
+                <div class="card p-4 space-y-2">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-400">Antes de salir</h3>
+                    <ul class="space-y-1.5 text-xs text-gray-400">
+                        <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-lime"></i> Agua: 500 ml por cada hora</li>
+                        <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-lime"></i> Batería del teléfono por encima del 50 %</li>
+                        <li class="flex items-center gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-lime"></i> Ruta avisada a un contacto</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div id="record-live" class="hidden space-y-3">
+                <div class="flex items-center justify-between">
+                    <span id="live-status" class="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-lime bg-lime/10 border border-lime/25 px-2.5 py-1 rounded-full">
+                        <span class="w-1.5 h-1.5 rounded-full bg-lime pulse-dot"></span> Grabando
+                    </span>
+                    <span class="text-[11px] text-gray-500">Señal GPS: <span id="live-acc" class="font-bold text-gray-300">--</span></span>
+                </div>
+
+                <div class="card topo p-6 text-center">
+                    <p class="stat-label">Tiempo en movimiento</p>
+                    <p id="live-clock" class="text-5xl font-black num tracking-tight my-1">00:00</p>
+                    <p id="live-sub" class="text-[11px] text-gray-500">Esperando primera señal GPS...</p>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <div class="stat-tile">
+                        <span class="stat-label">Distancia</span>
+                        <span id="live-dist" class="stat-value num">0,00 km</span>
+                    </div>
+                    <div class="stat-tile">
+                        <span class="stat-label">Ritmo</span>
+                        <span id="live-pace" class="stat-value num">--</span>
+                    </div>
+                    <div class="stat-tile">
+                        <span class="stat-label">Desnivel +</span>
+                        <span id="live-gain" class="stat-value num">0 m</span>
+                    </div>
+                    <div class="stat-tile">
+                        <span class="stat-label">Altitud</span>
+                        <span id="live-alt" class="stat-value num">--</span>
+                    </div>
+                </div>
+
+                <div class="map-shell">
+                    <div id="live-map" class="h-56 w-full topo"></div>
+                    <div id="map-offline-note" class="hidden absolute inset-x-0 bottom-0 bg-forest-base/90 backdrop-blur px-3 py-2 text-[10px] text-sand flex items-center gap-2">
+                        <i data-lucide="wifi-off" class="w-3.5 h-3.5"></i> Sin conexión: el mapa no carga, pero tu recorrido se sigue grabando.
+                    </div>
+                </div>
+
+                <div class="card p-4">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="stat-label">Perfil de altitud</span>
+                        <span class="text-[10px] text-gray-500" id="live-alt-range"></span>
+                    </div>
+                    <div id="live-profile"></div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="record-pause" class="bg-forest-card hover:bg-forest-soft border border-forest-border text-white font-bold py-3.5 rounded-xl text-sm transition flex items-center justify-center gap-2">
+                        <i data-lucide="pause" class="w-4 h-4"></i> Pausar
+                    </button>
+                    <button id="record-finish" class="bg-danger/10 hover:bg-danger/20 border border-danger/30 text-danger font-bold py-3.5 rounded-xl text-sm transition flex items-center justify-center gap-2">
+                        <i data-lucide="square" class="w-4 h-4"></i> Finalizar
+                    </button>
+                </div>
+                <p class="text-[10px] text-gray-500 text-center">Puedes volver al inicio o apagar la pantalla: la grabación continúa.</p>
+                <button id="battery-help" onclick="ANDROID && ANDROID.openBatteryHelp()" class="hidden w-full text-[11px] font-bold text-sand bg-sand/10 hover:bg-sand/15 border border-sand/25 py-2.5 rounded-xl transition flex items-center justify-center gap-2">
+                    <i data-lucide="battery-charging" class="w-3.5 h-3.5"></i> Permitir grabación en segundo plano
+                </button>
+            </div>
+
+            <div id="record-finished" class="hidden space-y-4">
+                <div class="card p-6 text-center space-y-1">
+                    <span class="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-lime bg-lime/10 border border-lime/25 px-2.5 py-1 rounded-full mb-2">
+                        <i data-lucide="check" class="w-3 h-3"></i> Salida completada
+                    </span>
+                    <p class="text-xs text-gray-500">Revisa los datos y guárdala</p>
+                    <p id="fin-route" class="text-lg font-extrabold"></p>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="stat-tile"><span class="stat-label">Distancia</span><span id="fin-dist" class="stat-value num">0</span></div>
+                    <div class="stat-tile"><span class="stat-label">Desnivel +</span><span id="fin-gain" class="stat-value num">0</span></div>
+                    <div class="stat-tile"><span class="stat-label">Tiempo</span><span id="fin-time" class="stat-value num">00:00</span></div>
+                    <div class="stat-tile"><span class="stat-label">Ritmo medio</span><span id="fin-pace" class="stat-value num">--</span></div>
+                </div>
+                <div class="card p-4">
+                    <label for="fin-name" class="stat-label block mb-1.5">Nombre de la salida</label>
+                    <input id="fin-name" type="text" maxlength="60" class="w-full bg-forest-base border border-forest-border rounded-xl px-3 py-2.5 text-sm" placeholder="Ej. Mañana en El Volador">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="discardFinished()" class="bg-forest-card border border-forest-border text-gray-300 font-bold py-3.5 rounded-xl text-sm">Descartar</button>
+                    <button id="fin-save" class="bg-lime text-forest-base font-extrabold py-3.5 rounded-xl text-sm">Guardar salida</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= DIARIO ================= -->
+        <section id="screen-diary" class="screen hidden space-y-4">
+            <div class="flex items-end justify-between">
+                <div>
+                    <h1 class="text-2xl font-black">Diario</h1>
+                    <p class="text-xs text-gray-500">Tus salidas guardadas en este teléfono</p>
+                </div>
+                <span id="diary-count" class="text-[11px] font-bold text-lime bg-lime/10 border border-lime/25 px-2.5 py-1 rounded-full">0</span>
+            </div>
+            <div id="diary-totals" class="grid grid-cols-3 gap-2"></div>
+            <div id="diary-list" class="space-y-3"></div>
+        </section>
+
+        <!-- ================= PERFIL ================= -->
+        <section id="screen-profile" class="screen hidden space-y-4">
+            <div class="card p-5 flex items-center gap-4">
+                <div id="prof-avatar" class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-lime to-mint text-forest-base text-lg font-black flex items-center justify-center shrink-0">TR</div>
+                <div class="min-w-0 flex-1">
+                    <p id="prof-name" class="text-base font-extrabold truncate">Senderista</p>
+                    <p id="prof-mode" class="text-[11px] text-gray-500">Modo local · datos solo en este teléfono</p>
+                </div>
+                <span class="text-[9px] font-black uppercase tracking-wider text-sand bg-sand/10 border border-sand/25 px-2 py-1 rounded-full">v0.1</span>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div class="stat-tile"><span class="stat-label">Kilómetros</span><span id="prof-km" class="stat-value num">0</span></div>
+                <div class="stat-tile"><span class="stat-label">Desnivel +</span><span id="prof-gain" class="stat-value num">0</span></div>
+                <div class="stat-tile"><span class="stat-label">Tiempo</span><span id="prof-time" class="stat-value num">0 h</span></div>
+                <div class="stat-tile"><span class="stat-label">Salidas</span><span id="prof-hikes" class="stat-value num">0</span></div>
+            </div>
+
+            <div class="card p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-extrabold flex items-center gap-2"><i data-lucide="trophy" class="w-4 h-4 text-sand"></i> Logros</h2>
+                    <span id="prof-badges" class="text-[10px] text-gray-500 font-bold"></span>
+                </div>
+                <div id="achievements" class="grid grid-cols-4 gap-2"></div>
+            </div>
+
+            <div class="card p-5 space-y-4">
+                <h2 class="text-sm font-extrabold flex items-center gap-2"><i data-lucide="settings-2" class="w-4 h-4 text-gray-400"></i> Ajustes</h2>
+
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <p class="text-xs font-bold">Unidades</p>
+                        <p class="text-[10px] text-gray-500">Distancia y altitud</p>
+                    </div>
+                    <div class="flex bg-forest-base border border-forest-border rounded-xl p-1" id="unit-seg">
+                        <button data-unit="metric" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">km / m</button>
+                        <button data-unit="imperial" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">mi / ft</button>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <p class="text-xs font-bold">Tamaño de letra</p>
+                        <p class="text-[10px] text-gray-500">Se guarda en este teléfono</p>
+                    </div>
+                    <div class="flex bg-forest-base border border-forest-border rounded-xl p-1" id="text-seg">
+                        <button data-size="normal" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">Normal</button>
+                        <button data-size="lg" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">Grande</button>
+                        <button data-size="xl" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">Máx</button>
+                    </div>
+                </div>
+
+                <button onclick="openShareApp()" class="w-full bg-forest-base hover:bg-forest-soft border border-forest-border text-gray-300 font-bold py-2.5 rounded-xl text-xs transition flex items-center justify-center gap-2">
+                    <i data-lucide="share-2" class="w-3.5 h-3.5"></i> Compartir TrailGrip
+                </button>
+            </div>
+
+            <div class="card p-5 space-y-4" id="account-panel">
+                <div class="flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-xl bg-mint/10 text-mint flex items-center justify-center shrink-0"><i data-lucide="cloud" class="w-5 h-5"></i></span>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-sm font-extrabold truncate" id="cloud-title">Cuenta y nube</p>
+                        <p class="text-[11px] text-gray-500 truncate" id="cloud-sub">Inicia sesión para respaldar tus salidas</p>
+                    </div>
+                    <span id="cloud-badge" class="text-[9px] font-black uppercase tracking-wider px-2 py-1 rounded-full border text-gray-500 bg-forest-base border-forest-border">Local</span>
+                </div>
+
+                <div id="cloud-logged-out" class="space-y-2">
+                    <button onclick="openLogin()" class="w-full bg-lime hover:bg-lime-dark text-forest-base font-extrabold py-3 rounded-xl text-xs transition flex items-center justify-center gap-2">
+                        <i data-lucide="log-in" class="w-4 h-4"></i> Iniciar sesión o crear cuenta
+                    </button>
+                    <p class="text-[10px] text-gray-500 text-center leading-snug">Gratis. Respalda tu diario y tus favoritas y sincroniza entre teléfonos.</p>
+                </div>
+
+                <div id="cloud-logged-in" class="hidden space-y-2">
+                    <div class="flex items-center justify-between gap-2 bg-forest-base border border-forest-border rounded-xl px-3 py-2">
+                        <div class="min-w-0">
+                            <p class="text-[9px] uppercase tracking-wider text-gray-500 font-bold">Cuenta</p>
+                            <p id="cloud-email" class="text-xs font-bold truncate"></p>
+                        </div>
+                        <button id="cloud-verify" onclick="verifyEmail()" class="hidden text-[10px] font-bold text-sand border border-sand/30 bg-sand/10 px-2 py-1 rounded-lg shrink-0">Verificar</button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="syncNow()" class="bg-forest-base hover:bg-forest-soft border border-forest-border text-gray-300 font-bold py-2.5 rounded-xl text-[11px] transition flex items-center justify-center gap-1.5"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sincronizar</button>
+                        <button onclick="editAccountName()" class="bg-forest-base hover:bg-forest-soft border border-forest-border text-gray-300 font-bold py-2.5 rounded-xl text-[11px] transition flex items-center justify-center gap-1.5"><i data-lucide="pencil" class="w-3.5 h-3.5"></i> Editar nombre</button>
+                        <button onclick="changePassword()" class="bg-forest-base hover:bg-forest-soft border border-forest-border text-gray-300 font-bold py-2.5 rounded-xl text-[11px] transition flex items-center justify-center gap-1.5"><i data-lucide="key-round" class="w-3.5 h-3.5"></i> Contraseña</button>
+                        <button onclick="logout()" class="bg-forest-base hover:bg-forest-soft border border-forest-border text-gray-300 font-bold py-2.5 rounded-xl text-[11px] transition flex items-center justify-center gap-1.5"><i data-lucide="log-out" class="w-3.5 h-3.5"></i> Salir</button>
+                    </div>
+                    <button onclick="deleteAccount()" class="w-full text-danger/90 hover:text-danger text-[11px] font-bold py-1">Eliminar cuenta</button>
+                </div>
+            </div>
+
+            <p class="text-center text-[10px] text-gray-600">TrailGrip 0.1-dev · Hecho para caminar más y pagar menos</p>
+        </section>
+    </main>
+
+    <!-- ================= NAV MÓVIL ================= -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 glass border-t border-forest-border safe-bottom" aria-label="Navegación inferior">
+        <div class="grid grid-cols-5 items-end h-[62px] px-2">
+            <button onclick="switchTab('home')" id="mnav-home" class="nav-btn active py-2" aria-label="Inicio">
+                <i data-lucide="home" class="w-5 h-5"></i><span>Inicio</span>
+            </button>
+            <button onclick="switchTab('routes')" id="mnav-routes" class="nav-btn py-2" aria-label="Rutas">
+                <i data-lucide="map" class="w-5 h-5"></i><span>Rutas</span>
+            </button>
+            <div class="flex justify-center">
+                <button onclick="switchTab('record')" id="mnav-record" class="-mt-7 w-14 h-14 rounded-full bg-lime text-forest-base flex items-center justify-center shadow-glow border-4 border-forest-base" aria-label="Grabar salida">
+                    <i data-lucide="footprints" class="w-6 h-6"></i>
+                </button>
+            </div>
+            <button onclick="switchTab('diary')" id="mnav-diary" class="nav-btn py-2" aria-label="Diario">
+                <i data-lucide="notebook-pen" class="w-5 h-5"></i><span>Diario</span>
+            </button>
+            <button onclick="switchTab('profile')" id="mnav-profile" class="nav-btn py-2" aria-label="Mi progreso">
+                <i data-lucide="user-round" class="w-5 h-5"></i><span>Perfil</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ================= MODALES ================= -->
+    <div id="route-modal" class="fixed inset-0 z-[60] hidden bg-forest-base overflow-y-auto" role="dialog" aria-modal="true" aria-label="Detalle de la ruta">
+        <div class="max-w-2xl mx-auto min-h-full" id="route-body"></div>
+    </div>
+
+    <div id="hike-modal" class="fixed inset-0 z-[60] hidden bg-black/70 backdrop-blur-sm overflow-y-auto p-4 flex items-start sm:items-center justify-center" role="dialog" aria-modal="true" aria-label="Detalle de la salida">
+        <div class="card w-full max-w-md overflow-hidden slide-up my-6" id="hike-body"></div>
+    </div>
+
+    <div id="share-modal" class="fixed inset-0 z-[70] hidden bg-black/70 backdrop-blur-sm p-4 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="share-title">
+        <div class="card w-full max-w-sm p-5 space-y-4 slide-up">
+            <div class="flex items-center justify-between">
+                <h3 id="share-title" class="text-base font-extrabold flex items-center gap-2"><i data-lucide="share-2" class="w-4 h-4 text-lime"></i> Compartir</h3>
+                <button onclick="closeShare()" class="text-gray-400 hover:text-white p-1" aria-label="Cerrar compartir"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <p id="share-text" class="text-xs text-gray-400 leading-relaxed"></p>
+            <div class="bg-forest-base border border-dashed border-forest-border rounded-xl p-4 text-center">
+                <p class="text-[10px] uppercase tracking-wider text-gray-500 font-bold mb-1">Código de la ruta</p>
+                <p id="share-code" class="text-xl font-black tracking-[0.2em] text-lime">TRL-000</p>
+            </div>
+            <p class="text-[10px] text-gray-500 text-center">Comparte el código para que otro senderista encuentre esta ruta en TrailGrip.</p>
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="copyShare()" class="bg-forest-base border border-forest-border text-gray-300 font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2">
+                    <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar código
+                </button>
+                <button onclick="nativeShare()" class="bg-lime text-forest-base font-extrabold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2">
+                    <i data-lucide="send" class="w-3.5 h-3.5"></i> Compartir
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="confirm-modal" class="fixed inset-0 z-[80] hidden bg-black/70 backdrop-blur-sm p-4 flex items-center justify-center" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+        <div class="card w-full max-w-sm p-5 space-y-4 slide-up">
+            <h3 id="confirm-title" class="text-base font-extrabold">¿Seguro?</h3>
+            <p id="confirm-text" class="text-xs text-gray-400 leading-relaxed"></p>
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="resolveConfirm(false)" class="bg-forest-base border border-forest-border text-gray-300 font-bold py-2.5 rounded-xl text-xs">Cancelar</button>
+                <button onclick="resolveConfirm(true)" id="confirm-ok" class="bg-danger/15 border border-danger/40 text-danger font-extrabold py-2.5 rounded-xl text-xs">Aceptar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed left-1/2 -translate-x-1/2 bottom-24 md:bottom-8 z-[90] hidden">
+        <div class="glass border border-forest-border text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl flex items-center gap-2 max-w-[92vw]">
+            <i data-lucide="info" class="w-4 h-4 text-lime shrink-0"></i>
+            <span id="toast-msg"></span>
+        </div>
+    </div>
+
+    <script src="vendor/lucide.min.js"></script>
+    <script src="vendor/leaflet.js"></script>
+    <script src="js/data.js"></script>
+    <script src="js/core.js"></script>
+    <script src="js/views.js"></script>
+    <script src="js/record.js"></script>
+    <script src="js/native.js"></script>
+    <script src="js/boot.js"></script>
+</body>
+</html>

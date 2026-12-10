@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fondo">#07110C</color>
+    <color name="tarjeta">#0E1D16</color>
+    <color name="borde">#21382C</color>
+    <color name="verde">#C6F24E</color>
+    <color name="menta">#5EEAD4</color>
+    <color name="arena">#E9D8B4</color>
+    <color name="texto">#F3F6F4</color>
+    <color name="texto_suave">#9AA8A0</color>
+    <color name="rojo">#F87171</color>
+</resources>

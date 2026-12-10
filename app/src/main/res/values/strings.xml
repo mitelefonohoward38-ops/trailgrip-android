@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TrailGrip</string>
+
+    <!-- Inicio de sesión -->
+    <string name="login_titulo">Camina. Graba. Vuelve a casa.</string>
+    <string name="login_subtitulo">Tus salidas y rutas guardadas también en la nube.</string>
+    <string name="iniciar_sesion">Iniciar sesión</string>
+    <string name="crear_cuenta">Crear cuenta</string>
+    <string name="correo">Correo electrónico</string>
+    <string name="clave">Contraseña</string>
+    <string name="repetir_clave">Repetir contraseña</string>
+    <string name="nombre">Nombre (opcional)</string>
+    <string name="entrar">Entrar</string>
+    <string name="registrarme">Crear mi cuenta</string>
+    <string name="continuar_google">Continuar con Google</string>
+    <string name="o">o</string>
+    <string name="sin_cuenta">¿No tienes cuenta?</string>
+    <string name="ya_cuenta">¿Ya tienes cuenta?</string>
+    <string name="crear_una">Crear una</string>
+    <string name="ya_tengo">Ya tengo cuenta</string>
+    <string name="olvide_clave">¿Olvidaste tu contraseña?</string>
+    <string name="continuar_sin_cuenta">Continuar sin cuenta</string>
+    <string name="cerrar">Cerrar</string>
+    <string name="version">TrailGrip · Gratis, sin anuncios y sin suscripción</string>
+
+    <!-- Diálogos -->
+    <string name="aceptar">Aceptar</string>
+    <string name="cancelar">Cancelar</string>
+    <string name="reset_titulo">Recuperar contraseña</string>
+    <string name="reset_enviado">Te enviamos un correo para restablecer tu contraseña. Revisa también la carpeta de spam.</string>
+    <string name="reset_falta_correo">Escribe tu correo electrónico primero.</string>
+
+    <!-- Errores -->
+    <string name="error_correo">Escribe un correo válido.</string>
+    <string name="error_clave_corta">La contraseña debe tener al menos 6 caracteres.</string>
+    <string name="error_claves">Las contraseñas no coinciden.</string>
+    <string name="error_credenciales">Correo o contraseña incorrectos.</string>
+    <string name="error_usuario_no_existe">No existe una cuenta con ese correo.</string>
+    <string name="error_correo_usado">Ese correo ya tiene una cuenta.</string>
+    <string name="error_red">Sin conexión. Revisa tu internet.</string>
+    <string name="error_muchos_intentos">Demasiados intentos. Espera un momento.</string>
+    <string name="error_generico">No se pudo completar. Inténtalo de nuevo.</string>
+    <string name="error_google">No se pudo iniciar sesión con Google. Comprueba que el acceso con Google esté activado en Firebase.</string>
+    <string name="error_sin_cuentas">No hay cuentas de Google en este teléfono.</string>
+
+    <!-- Gestión de cuenta -->
+    <string name="cuenta_editar_nombre">Editar nombre</string>
+    <string name="cuenta_nombre_vacio">El nombre no puede estar vacío.</string>
+    <string name="cuenta_nombre_ok">Nombre actualizado.</string>
+    <string name="cuenta_cambiar_clave">Cambiar contraseña</string>
+    <string name="cuenta_clave_actual">Contraseña actual</string>
+    <string name="cuenta_clave_nueva">Nueva contraseña</string>
+    <string name="cuenta_clave_repetir">Repetir nueva contraseña</string>
+    <string name="cuenta_falta_actual">Escribe tu contraseña actual.</string>
+    <string name="cuenta_clave_ok">Contraseña actualizada.</string>
+    <string name="cuenta_google_titulo">Cuenta de Google</string>
+    <string name="cuenta_google_mensaje">Tu cuenta usa Google. ¿Quieres recibir un correo para crear o restablecer una contraseña?</string>
+    <string name="cuenta_reset_enviado">Te enviamos un correo para crear o restablecer tu contraseña.</string>
+    <string name="cuenta_eliminar_titulo">Eliminar cuenta</string>
+    <string name="cuenta_eliminar_mensaje">Se eliminarán tu cuenta y todos tus datos de la nube (salidas y favoritos). Las salidas guardadas en este teléfono no se borran. Esta acción no se puede deshacer.</string>
+    <string name="cuenta_eliminar">Eliminar</string>
+    <string name="cuenta_eliminar_clave">Escribe tu contraseña para eliminar la cuenta</string>
+    <string name="cuenta_eliminada">Cuenta eliminada.</string>
+    <string name="cuenta_datos_error">No se pudieron eliminar tus datos. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="verificacion_enviada">Te enviamos un correo para verificar tu cuenta. Revisa también la carpeta de spam.</string>
+    <string name="verificacion_ya">Tu correo ya está verificado.</string>
+    <string name="verificacion_google">Tu correo se verifica a través de Google.</string>
+    <string name="verificacion_sin_correo">Tu cuenta no tiene un correo asociado.</string>
+    <string name="error_sesion_reciente">Por seguridad, vuelve a iniciar sesión e inténtalo de nuevo.</string>
+    <string name="error_sesion">Tu sesión no es válida. Vuelve a iniciar sesión.</string>
+
+    <!-- Grabación GPS -->
+    <string name="canal_grabacion">Grabación de salidas</string>
+    <string name="canal_grabacion_desc">Muestra el estado del GPS mientras grabas una salida.</string>
+    <string name="grabacion_titulo">TrailGrip grabando</string>
+    <string name="grabacion_pausa">En pausa</string>
+    <string name="grabacion_grabando">Grabando</string>
+    <string name="grabacion_pausar">Pausar</string>
+    <string name="grabacion_reanudar">Reanudar</string>
+    <string name="grabacion_finalizar">Finalizar</string>
+    <string name="grabacion_abrir">Abrir TrailGrip</string>
+    <string name="grabacion_sin_permiso">Sin permiso de ubicación no se puede grabar.</string>
+    <string name="grabacion_servicio">Servicio de grabación GPS</string>
+
+    <!-- Ajustes del teléfono -->
+    <string name="ajustes_bateria_titulo">Grabación en segundo plano</string>
+    <string name="ajustes_bateria_mensaje">Para que el GPS siga grabando con la pantalla apagada, permite que TrailGrip funcione sin restricciones de batería. En Xiaomi/Redmi: Ajustes → Aplicaciones → TrailGrip → Batería → Sin restricciones.</string>
+    <string name="ajustes_abrir">Abrir ajustes</string>
+    <string name="ahora_no">Ahora no</string>
+</resources>

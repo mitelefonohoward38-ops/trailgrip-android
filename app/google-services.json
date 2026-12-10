@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "803440864847",
+    "project_id": "trailgrip-cfe90",
+    "storage_bucket": "trailgrip-cfe90.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:803440864847:android:a420f60037e18a4c09443a",
+        "android_client_info": {
+          "package_name": "com.trailgrip.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "803440864847-54a35qa796d8vf7776mkk5t7b4797t1l.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.trailgrip.app",
+            "certificate_hash": "8eb0b0de42c3ecc304e440e7422e886240e514bb"
+          }
+        },
+        {
+          "client_id": "803440864847-3ekuf695nofr0tad909cfl8qfe10esoa.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDvrNMSz1SqtHtSAv9_aYztNuTXgG29yfE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "803440864847-3ekuf695nofr0tad909cfl8qfe10esoa.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
