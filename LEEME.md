@@ -4,6 +4,8 @@ App de senderismo para Android (WebView + GPS) enfocada en lo que otras apps
 cobran: rutas ilimitadas, grabación GPS sin conexión, diario y estadísticas.
 Versión en desarrollo: **0.1-dev b1** (APK instalable).
 
+Repositorio: https://github.com/mitelefonohoward38-ops/trailgrip-android (privado)
+
 ## Estado actual
 
 - **APK compilado**: `dist\TrailGrip.apk` (WebView + Firebase + GPS nativo).
@@ -121,7 +123,7 @@ service cloud.firestore {
 1. Instalar y probar el APK en el Redmi 13C (grabación real con pantalla
    apagada, Google Sign-In y sincronización). ✔ Firebase listo: Auth
    (correo y Google) activado y Firestore creado en `southamerica-east1`.
-2. Publicar el repo en GitHub (commits locales listos; falta `gh auth login`).
+2. ✔ Repo en GitHub: https://github.com/mitelefonohoward38-ops/trailgrip-android
 3. Fotos de rutas reales (las portadas actuales son SVG generadas; Storage
    exige plan Blaze, se valorará Cloudinary).
 4. Descarga de más zonas (Firebase Hosting + `downloadMapZone`).
