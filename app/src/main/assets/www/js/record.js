@@ -37,7 +37,7 @@ function fillRouteSelect() {
   const current = select.value;
   select.innerHTML =
     '<option value="">Salida libre (sin ruta)</option>' +
-    ROUTES.map((r) => `<option value="${r.id}">${escapeHtml(r.name)} · ${fmtDist(r.distance)}</option>`).join("");
+    allRoutes().map((r) => `<option value="${r.id}">${escapeHtml(r.name)} · ${fmtDist(r.distance)}</option>`).join("");
   if (current) select.value = current;
 }
 
@@ -568,6 +568,68 @@ function discardFinished() {
   resetRecording();
   switchTab("home");
   showToast("Salida descartada.");
+}
+
+/* ---------- Guardar la salida como ruta propia ---------- */
+function muestrear(lista, n) {
+  if (lista.length <= n) return lista.slice();
+  const paso = lista.length / n;
+  const out = [];
+  for (let i = 0; i < n; i++) out.push(lista[Math.min(lista.length - 1, Math.floor(i * paso))]);
+  out[out.length - 1] = lista[lista.length - 1];
+  return out;
+}
+
+function saveFinishedAsRoute() {
+  if (!pendingHike) return;
+  const typed = ($("fin-name").value || "").trim();
+  const nombre =
+    typed ||
+    (pendingHike.routeId ? getRoute(pendingHike.routeId).name : `Salida del ${fmtDate(pendingHike.date, true)}`);
+
+  const km = pendingHike.distance || 0;
+  const gain = pendingHike.gain || 0;
+  const dificultad = km < 6 && gain < 350 ? "Fácil" : gain < 800 ? "Moderada" : "Exigente";
+
+  const alts = (pendingHike.points || [])
+    .map((p) => p.alt)
+    .filter((v) => v != null && isFinite(v));
+  const elevation = alts.length >= 3 ? muestrear(alts, 12) : [pendingHike.minAlt || 0, pendingHike.maxAlt || alts[alts.length - 1] || 0];
+
+  const ruta = {
+    id: "u" + Date.now(),
+    name: nombre,
+    place: "Ruta propia",
+    area: "Grabada con TrailGrip",
+    type: "Ida y vuelta",
+    difficulty: dificultad,
+    distance: Math.round(km * 100) / 100,
+    gain: Math.round(gain),
+    duration: Math.max(1, Math.round((pendingHike.durationMs || 0) / 60000)),
+    season: "Todo el año",
+    water: "Consulta antes de salir",
+    signal: "Según la zona",
+    custom: true,
+    createdAt: Date.now(),
+    author: profile.name || "Tú",
+    desc: "Ruta grabada por ti con el GPS de TrailGrip. La distancia, el desnivel y el perfil son los reales de tu caminata: úsala para repetir este camino o compartirlo después.",
+    elevation: elevation,
+    pois: [],
+    equipment: ["Calzado con agarre", "Agua según el calor"],
+    tags: ["Propia"]
+  };
+
+  routes.push(ruta);
+  saveRoutes();
+
+  pendingHike.name = nombre;
+  hikes.push(pendingHike);
+  saveHikes();
+  pendingHike = null;
+  resetRecording();
+  renderAll();
+  switchTab("routes");
+  showToast("Ruta añadida a tu catálogo.");
 }
 
 function resetRecording() {

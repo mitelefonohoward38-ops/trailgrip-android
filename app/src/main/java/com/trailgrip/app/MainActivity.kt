@@ -501,6 +501,8 @@ class MainActivity : AppCompatActivity() {
                 respuesta.put("favorites", parseArray(documento.getString("favoritesJson")))
                 respuesta.put("favoritesUpdatedAt", documento.getLong("favoritesUpdatedAt") ?: 0L)
                 respuesta.put("deletedHikes", parseArray(documento.getString("deletedHikesJson")))
+                respuesta.put("routes", parseArray(documento.getString("routesJson")))
+                respuesta.put("deletedRoutes", parseArray(documento.getString("deletedRoutesJson")))
                 respuesta.put("profile", parseObject(documento.getString("profileJson")))
                 llamarJs("window.onCloudData", respuesta.toString())
             }
@@ -522,6 +524,8 @@ class MainActivity : AppCompatActivity() {
                 "favoritesJson" to (datos.optJSONArray("favorites")?.toString() ?: "[]"),
                 "favoritesUpdatedAt" to datos.optLong("favoritesUpdatedAt", 0L),
                 "deletedHikesJson" to (datos.optJSONArray("deletedHikes")?.toString() ?: "[]"),
+                "routesJson" to (datos.optJSONArray("routes")?.toString() ?: "[]"),
+                "deletedRoutesJson" to (datos.optJSONArray("deletedRoutes")?.toString() ?: "[]"),
                 "profileJson" to (datos.optJSONObject("profile")?.toString() ?: "{}"),
                 "email" to (usuario.email ?: ""),
                 "updatedAt" to FieldValue.serverTimestamp()

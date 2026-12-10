@@ -1,10 +1,12 @@
-/* TrailGrip · núcleo: estado, formato, portadas y utilidades */
+﻿/* TrailGrip · núcleo: estado, formato, portadas y utilidades */
 
 const LS_KEYS = {
   favs: "trailgrip_favs",
   favsUpdated: "trailgrip_favs_updated",
   hikes: "trailgrip_hikes",
   deleted: "trailgrip_deleted_hikes",
+  routes: "trailgrip_routes",
+  deletedRoutes: "trailgrip_deleted_routes",
   prefs: "trailgrip_prefs",
   profile: "trailgrip_profile"
 };
@@ -30,6 +32,8 @@ let favorites = new Set(store.get(LS_KEYS.favs, []));
 let favUpdatedAt = Number(store.get(LS_KEYS.favsUpdated, 0)) || 0;
 let hikes = store.get(LS_KEYS.hikes, []);
 let deletedHikes = store.get(LS_KEYS.deleted, []);
+let routes = store.get(LS_KEYS.routes, []);
+let deletedRoutes = store.get(LS_KEYS.deletedRoutes, []);
 let profile = Object.assign({ name: "Senderista" }, store.get(LS_KEYS.profile, {}));
 let routeFilter = "all";
 let routeSort = "pop";
@@ -122,8 +126,12 @@ function initials(name) {
 }
 
 /* ---------- Datos ---------- */
+function allRoutes() {
+  return ROUTES.concat(routes);
+}
+
 function getRoute(id) {
-  return ROUTES.find((r) => r.id === id) || null;
+  return ROUTES.find((r) => r.id === id) || routes.find((r) => r.id === id) || null;
 }
 
 function statsFromHikes() {
@@ -158,6 +166,15 @@ function saveFavorites() {
 
 function saveDeletedHikes() {
   store.set(LS_KEYS.deleted, deletedHikes.slice(-500));
+}
+
+function saveRoutes() {
+  store.set(LS_KEYS.routes, routes);
+  if (typeof scheduleCloudSave === "function") scheduleCloudSave();
+}
+
+function saveDeletedRoutes() {
+  store.set(LS_KEYS.deletedRoutes, deletedRoutes.slice(-500));
 }
 
 function savePrefs() {
@@ -215,7 +232,8 @@ function smoothPath(points) {
 function coverSvg(route) {
   const w = 400;
   const h = 240;
-  const vals = route.elevation;
+  const pal = route.pal || ["#143C2C", "#8FE3B0"];
+  const vals = route.elevation && route.elevation.length ? route.elevation : [0, 1];
   const min = Math.min(...vals);
   const max = Math.max(...vals);
   const span = max - min || 1;
@@ -239,17 +257,17 @@ function coverSvg(route) {
     <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMax slice" class="absolute inset-0 w-full h-full" aria-hidden="true">
       <defs>
         <linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="${route.pal[1]}" stop-opacity="0.55"/>
-          <stop offset="0.55" stop-color="${route.pal[0]}" stop-opacity="0.92"/>
+          <stop offset="0" stop-color="${pal[1]}" stop-opacity="0.55"/>
+          <stop offset="0.55" stop-color="${pal[0]}" stop-opacity="0.92"/>
           <stop offset="1" stop-color="#04100A"/>
         </linearGradient>
       </defs>
       <rect width="${w}" height="${h}" fill="url(#${gid})"/>
-      <circle cx="308" cy="58" r="46" fill="${route.pal[1]}" opacity="0.10"/>
-      <circle cx="308" cy="58" r="25" fill="${route.pal[1]}" opacity="0.35"/>
-      <path d="${far}" fill="${route.pal[1]}" opacity="0.18"/>
-      <path d="${mid}" fill="${route.pal[0]}" opacity="0.55"/>
-      <path d="${mid}" fill="none" stroke="${route.pal[1]}" stroke-opacity="0.22" stroke-width="1.2"/>
+      <circle cx="308" cy="58" r="46" fill="${pal[1]}" opacity="0.10"/>
+      <circle cx="308" cy="58" r="25" fill="${pal[1]}" opacity="0.35"/>
+      <path d="${far}" fill="${pal[1]}" opacity="0.18"/>
+      <path d="${mid}" fill="${pal[0]}" opacity="0.55"/>
+      <path d="${mid}" fill="none" stroke="${pal[1]}" stroke-opacity="0.22" stroke-width="1.2"/>
       <path d="${near}" fill="#030C08"/>
       <g fill="none" stroke="#ffffff" stroke-opacity="0.07" stroke-width="1">
         <path d="M-20 96 C 60 60, 120 120, 200 92 S 320 62, 420 94"/>

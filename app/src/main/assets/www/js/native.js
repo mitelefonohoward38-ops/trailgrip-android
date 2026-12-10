@@ -186,6 +186,8 @@ function pushCloudData(immediate) {
           favorites: [...favorites],
           favoritesUpdatedAt: favUpdatedAt,
           deletedHikes: deletedHikes.slice(-500),
+          routes: routes,
+          deletedRoutes: deletedRoutes.slice(-500),
           profile: { name: profile.name }
         })
       );
@@ -197,7 +199,7 @@ function pushCloudData(immediate) {
   else cloudTimer = setTimeout(enviar, 1500);
 }
 
-function mergeHikes(local, cloud) {
+function mergeHikes(local, cloud, listaBorrados) {
   const mapa = new Map();
   (local || []).forEach((h) => {
     if (h && h.id != null) mapa.set(String(h.id), h);
@@ -205,7 +207,7 @@ function mergeHikes(local, cloud) {
   (cloud || []).forEach((h) => {
     if (h && h.id != null && !mapa.has(String(h.id))) mapa.set(String(h.id), h);
   });
-  deletedHikes.forEach((id) => mapa.delete(String(id)));
+  (listaBorrados || []).forEach((id) => mapa.delete(String(id)));
   return [...mapa.values()].sort((a, b) => (b.date || 0) - (a.date || 0));
 }
 
@@ -228,8 +230,17 @@ function onCloudData(json) {
   deletedHikes = [...new Set([...deletedHikes, ...nubeBorrados].map(String))];
   saveDeletedHikes();
 
-  hikes = mergeHikes(hikes, nubeHikes);
+  const nubeRoutes = Array.isArray(payload.routes) ? payload.routes : [];
+  const nubeRoutesBorradas = Array.isArray(payload.deletedRoutes) ? payload.deletedRoutes : [];
+  deletedRoutes = [...new Set([...deletedRoutes, ...nubeRoutesBorradas].map(String))];
+  saveDeletedRoutes();
+
+  hikes = mergeHikes(hikes, nubeHikes, deletedHikes);
   store.set(LS_KEYS.hikes, hikes);
+
+  const localRoutes = mergeHikes(routes, nubeRoutes, deletedRoutes).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  routes = localRoutes;
+  saveRoutes();
 
   const nubeFavTs = Number(payload.favoritesUpdatedAt) || 0;
   if (nubeFavTs > favUpdatedAt) {

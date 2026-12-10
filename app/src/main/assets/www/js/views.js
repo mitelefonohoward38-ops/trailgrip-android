@@ -13,6 +13,9 @@ function fmtKm(km) {
 
 function routeCard(r) {
   const fav = favorites.has(r.id);
+  const etiqueta = r.custom
+    ? `<span class="text-[10px] text-lime flex items-center gap-0.5 shrink-0"><i data-lucide="footprints" class="w-3 h-3"></i>Tuya</span>`
+    : `<span class="text-[10px] text-sand flex items-center gap-0.5 shrink-0"><i data-lucide="star" class="w-3 h-3 fill-current"></i>${r.rating.toFixed(1)}</span>`;
   return `
     <article class="card overflow-hidden group cursor-pointer hover:border-lime/40 transition" onclick="openRoute('${r.id}')">
       <div class="relative h-40">
@@ -27,7 +30,7 @@ function routeCard(r) {
       <div class="p-4 space-y-2">
         <div class="flex items-start justify-between gap-2">
           <h3 class="text-sm font-extrabold leading-tight">${escapeHtml(r.name)}</h3>
-          <span class="text-[10px] text-sand flex items-center gap-0.5 shrink-0"><i data-lucide="star" class="w-3 h-3 fill-current"></i>${r.rating.toFixed(1)}</span>
+          ${etiqueta}
         </div>
         <p class="text-[11px] text-gray-500 flex items-center gap-1"><i data-lucide="map-pin" class="w-3 h-3 shrink-0"></i>${escapeHtml(r.place)}</p>
         <div class="grid grid-cols-3 gap-1 pt-1.5 border-t border-forest-border/60">
@@ -79,7 +82,7 @@ function renderHome() {
 /* ---------- Catálogo ---------- */
 function filteredRoutes() {
   const q = normalize($("route-search") ? $("route-search").value : "");
-  let list = ROUTES.filter((r) => {
+  let list = allRoutes().filter((r) => {
     if (routeFilter === "fav" && !favorites.has(r.id)) return false;
     if (routeFilter !== "all" && routeFilter !== "fav" && r.difficulty !== routeFilter) return false;
     if (!q) return true;
@@ -140,8 +143,7 @@ function openRoute(id) {
   const r = getRoute(id);
   if (!r) return;
   const fav = favorites.has(r.id);
-  const minE = Math.min(...r.elevation);
-  const maxE = Math.max(...r.elevation);
+  const minE = Math.min(...r.elevation);  const maxE = Math.max(...r.elevation);
   $("route-body").innerHTML = `
     <div class="relative h-72 sm:h-80">
       ${coverSvg(r)}
@@ -168,9 +170,11 @@ function openRoute(id) {
         <h1 class="text-2xl sm:text-3xl font-black leading-tight">${escapeHtml(r.name)}</h1>
         <p class="text-xs text-gray-300 flex items-center gap-1.5 flex-wrap">
           <i data-lucide="map-pin" class="w-3.5 h-3.5 text-lime"></i> ${escapeHtml(r.place)}
-          <span class="text-gray-500">·</span>
-          <span class="text-sand flex items-center gap-0.5"><i data-lucide="star" class="w-3 h-3 fill-current"></i> ${r.rating.toFixed(1)}</span>
-          <span class="text-gray-500">(${r.reviews})</span>
+          ${r.custom
+            ? `<span class="text-gray-500">·</span><span class="text-lime flex items-center gap-0.5"><i data-lucide="footprints" class="w-3.5 h-3.5"></i> Ruta tuya</span>`
+            : `<span class="text-gray-500">·</span>
+               <span class="text-sand flex items-center gap-0.5"><i data-lucide="star" class="w-3 h-3 fill-current"></i> ${r.rating.toFixed(1)}</span>
+               <span class="text-gray-500">(${r.reviews})</span>`}
         </p>
       </div>
     </div>
@@ -193,24 +197,26 @@ function openRoute(id) {
 
       <div class="space-y-2">
         <h2 class="text-sm font-extrabold">Sobre la ruta</h2>
-        <p class="text-xs text-gray-400 leading-relaxed">${escapeHtml(r.desc)}</p>
+        <p class="text-xs text-gray-400 leading-relaxed">${escapeHtml(r.desc || "")}</p>
+        ${r.custom && r.author ? `<p class="text-[10px] text-gray-500">Grabada por ${escapeHtml(r.author)} el ${fmtDate(r.createdAt || Date.now())}.</p>` : ""}
       </div>
 
       <div class="card divide-y divide-forest-border/70">
         <div class="flex items-center gap-3 p-3.5">
           <span class="w-9 h-9 rounded-xl bg-mint/10 text-mint flex items-center justify-center shrink-0"><i data-lucide="droplet" class="w-4 h-4"></i></span>
-          <div><p class="text-[10px] uppercase text-gray-500 font-bold">Agua</p><p class="text-xs">${escapeHtml(r.water)}</p></div>
+          <div><p class="text-[10px] uppercase text-gray-500 font-bold">Agua</p><p class="text-xs">${escapeHtml(r.water || "—")}</p></div>
         </div>
         <div class="flex items-center gap-3 p-3.5">
           <span class="w-9 h-9 rounded-xl bg-sand/10 text-sand flex items-center justify-center shrink-0"><i data-lucide="signal" class="w-4 h-4"></i></span>
-          <div><p class="text-[10px] uppercase text-gray-500 font-bold">Señal</p><p class="text-xs">${escapeHtml(r.signal)}</p></div>
+          <div><p class="text-[10px] uppercase text-gray-500 font-bold">Señal</p><p class="text-xs">${escapeHtml(r.signal || "—")}</p></div>
         </div>
         <div class="flex items-center gap-3 p-3.5">
           <span class="w-9 h-9 rounded-xl bg-lime/10 text-lime flex items-center justify-center shrink-0"><i data-lucide="calendar-days" class="w-4 h-4"></i></span>
-          <div><p class="text-[10px] uppercase text-gray-500 font-bold">Mejor época</p><p class="text-xs">${escapeHtml(r.season)}</p></div>
+          <div><p class="text-[10px] uppercase text-gray-500 font-bold">Mejor época</p><p class="text-xs">${escapeHtml(r.season || "—")}</p></div>
         </div>
       </div>
 
+      ${(r.pois && r.pois.length) ? `
       <div class="space-y-2">
         <h2 class="text-sm font-extrabold">Puntos de interés</h2>
         <div class="space-y-2">
@@ -220,24 +226,29 @@ function openRoute(id) {
               <div class="min-w-0"><p class="text-xs font-bold">${escapeHtml(p.name)}</p><p class="text-[11px] text-gray-500">${escapeHtml(p.note)}</p></div>
             </div>`).join("")}
         </div>
-      </div>
+      </div>` : ""}
 
       <div class="space-y-2">
         <h2 class="text-sm font-extrabold">Equipo recomendado</h2>
         <div class="flex flex-wrap gap-1.5">
-          ${r.equipment.map((e) => `<span class="text-[11px] bg-forest-card border border-forest-border px-2.5 py-1.5 rounded-lg text-gray-300">${escapeHtml(e)}</span>`).join("")}
+          ${(r.equipment || []).map((e) => `<span class="text-[11px] bg-forest-card border border-forest-border px-2.5 py-1.5 rounded-lg text-gray-300">${escapeHtml(e)}</span>`).join("")}
         </div>
       </div>
 
+      ${(r.tags || []).length ? `
       <div class="flex flex-wrap gap-1.5">
         ${r.tags.map((t) => `<span class="text-[10px] uppercase tracking-wider font-bold text-gray-500">#${escapeHtml(t)}</span>`).join("")}
-      </div>
+      </div>` : ""}
     </div>
 
     <div class="sticky bottom-0 glass border-t border-forest-border p-4 flex gap-2">
-      <button onclick="toggleFav('${r.id}')" id="route-save-btn" class="flex-1 bg-forest-card border border-forest-border text-gray-300 font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2">
-        ${favStarHtml(fav)} <span>${fav ? "Guardada" : "Guardar"}</span>
-      </button>
+      ${r.custom
+        ? `<button onclick="deleteRoute('${r.id}')" class="flex-1 bg-forest-card border border-danger/30 text-danger font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2">
+             <i data-lucide="trash-2" class="w-4 h-4"></i> Eliminar ruta
+           </button>`
+        : `<button onclick="toggleFav('${r.id}')" id="route-save-btn" class="flex-1 bg-forest-card border border-forest-border text-gray-300 font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-2">
+             ${favStarHtml(fav)} <span>${fav ? "Guardada" : "Guardar"}</span>
+           </button>`}
       <button onclick="startRoute('${r.id}')" class="flex-[1.4] bg-lime text-forest-base font-extrabold py-3 rounded-xl text-xs flex items-center justify-center gap-2">
         <i data-lucide="play" class="w-4 h-4"></i> Iniciar esta ruta
       </button>
@@ -250,6 +261,26 @@ function openRoute(id) {
 
 function closeRoute() {
   $("route-modal").classList.add("hidden");
+}
+
+async function deleteRoute(id) {
+  const r = getRoute(id);
+  if (!r || !r.custom) return;
+  const ok = await confirmAction(
+    "¿Eliminar esta ruta?",
+    "Se quita de tu catálogo y dejará de sincronizarse. Las salidas ya guardadas en el diario no se borran.",
+    "Eliminar"
+  );
+  if (!ok) return;
+  routes = routes.filter((x) => x.id !== id);
+  deletedRoutes = [...new Set([...deletedRoutes, String(id)])];
+  saveDeletedRoutes();
+  saveRoutes();
+  favorites.delete(id);
+  saveFavorites();
+  closeRoute();
+  renderAll();
+  showToast("Ruta eliminada.");
 }
 
 function toggleFav(id) {

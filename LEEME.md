@@ -13,6 +13,10 @@ Repositorio: https://github.com/mitelefonohoward38-ops/trailgrip-android (privad
   pausar, reanudar, finalizar, guardar en el diario, cambiar unidades, favoritas,
   búsqueda sin acentos, iniciar sesión y sincronizar. Sin errores de consola.
 - Pantallas: Inicio, Rutas, Ficha, Grabar, Diario y Perfil.
+- **Rutas propias**: al terminar una salida puedes guardarla como ruta; queda
+  en el catálogo con la etiqueta "Tuya", el perfil real de la grabación, y puede
+  iniciarse, favoritarse, borrarse y sincronizarse (`routesJson` en Firestore,
+  con lista de borrados).
 - **Grabación nativa**: servicio en primer plano (`TrackService`) con
   FusedLocationProvider, notificación con Pausar/Reanudar/Finalizar y wake lock;
   sigue grabando con la pantalla apagada o con la app cerrada.
@@ -128,4 +132,5 @@ service cloud.firestore {
    exige plan Blaze, se valorará Cloudinary).
 4. Descarga de más zonas (Firebase Hosting + `downloadMapZone`).
 5. Exportar/importar GPX.
-6. Compartir rutas entre cuentas (el respaldo del diario ya está).
+6. Compartir rutas entre cuentas (la V1 — "guardar salida como ruta" — ya está;
+   falta el código de compartir de la V3).
