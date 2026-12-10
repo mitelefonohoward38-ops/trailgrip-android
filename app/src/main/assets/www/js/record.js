@@ -281,7 +281,22 @@ function applyNativeFull(data) {
   }));
   applyNativeState(data);
   rebuildProfileFromPoints();
-  rebuildLiveMap();
+  /* Actualizar el recorrido sin destruir el mapa: recrearlo aborta el render
+     de los tiles del mapa offline en plena grabación. */
+  if (liveMap && rec.points.length) {
+    if (liveMapLine) liveMapLine.setLatLngs(rec.points.map((p) => [p.lat, p.lon]));
+    const ultimo = rec.points[rec.points.length - 1];
+    if (liveMapMarker) {
+      if (!liveMap.hasLayer(liveMapMarker)) liveMapMarker.addTo(liveMap);
+      liveMapMarker.setLatLng([ultimo.lat, ultimo.lon]);
+    }
+    if (!seguirPunto(ultimo)) {
+      liveMap.panTo([ultimo.lat, ultimo.lon], { animate: false });
+    }
+    if (rec.profile.length >= 2) renderLiveProfile();
+  } else {
+    rebuildLiveMap();
+  }
 }
 
 function pushProfileAlt(alt) {
@@ -657,7 +672,24 @@ function renderLiveProfile() {
   if (range) range.textContent = `${fmtElev(min)} → ${fmtElev(max)}`;
 }
 
-/* ---------- Mapa en vivo (Leaflet + OpenTopoMap) ---------- */
+/* ---------- Mapa en vivo (Leaflet) ---------- */
+/* Fuente preferida: mapa offline de la zona si está instalada y cubre la
+   ubicación. Si no, OpenTopoMap online. */
+function mapaOfflineDisponible() {
+  if (typeof protomapsL === "undefined") return null;
+  const centro = rec.points.length
+    ? rec.points[rec.points.length - 1]
+    : { lat: 10.5061, lon: -66.8336 };
+  const zona = zoneForCoords(centro.lat, centro.lon);
+  const ruta = rec.routeId ? getRoute(rec.routeId) : null;
+  if (ruta && ruta.zone && zoneInstalled(ruta.zone)) {
+    const zr = OFFLINE_ZONES.find((z) => z.id === ruta.zone);
+    if (zr) return { zona: zr, pmtiles: zoneUrl(zr.id) };
+  }
+  if (zona) return { zona: zona, pmtiles: zoneUrl(zona.id) };
+  return null;
+}
+
 function ensureLiveMap() {
   const el = $("live-map");
   if (!el || liveMap || typeof L === "undefined") return;
@@ -670,19 +702,43 @@ function ensureLiveMap() {
       dragging: true
     }).setView([10.5061, -66.8336], 13);
 
-    liveMapTiles = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
-      maxZoom: 17,
-      attribution: '&copy; OpenStreetMap · OpenTopoMap'
-    });
-    liveMapTiles.on("tileerror", () => {
-      mapTileErrors += 1;
-      if (mapTileErrors > 5 && liveMap && liveMapTiles) {
-        try { liveMap.removeLayer(liveMapTiles); } catch (e) {}
-        const note = $("map-offline-note");
-        if (note) note.classList.remove("hidden");
+    const offline = mapaOfflineDisponible();
+    if (offline) {
+      try {
+        liveMapTiles = protomapsL.leafletLayer({
+          url: offline.pmtiles,
+          theme: "dark",
+          maxDataZoom: 15,
+          attribution: '&copy; OpenStreetMap · Mapa offline'
+        });
+      } catch (e) {
+        liveMapTiles = null;
       }
-    });
+    }
+
+    if (!liveMapTiles) {
+      liveMapTiles = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
+        maxZoom: 17,
+        attribution: '&copy; OpenStreetMap · OpenTopoMap'
+      });
+      liveMapTiles.on("tileerror", () => {
+        mapTileErrors += 1;
+        if (mapTileErrors > 5 && liveMap && liveMapTiles) {
+          try { liveMap.removeLayer(liveMapTiles); } catch (e) {}
+          const note = $("map-offline-note");
+          if (note) note.classList.remove("hidden");
+        }
+      });
+    }
     liveMapTiles.addTo(liveMap);
+    if (offline) {
+      const note = $("map-offline-note");
+      if (note) {
+        note.innerHTML = '<i data-lucide="map" class="w-3.5 h-3.5 inline -mt-0.5"></i> Mapa offline: ' + offline.zona.name;
+        note.classList.remove("hidden");
+        callIcons();
+      }
+    }
 
     liveMapLine = L.polyline([], {
       color: "#C6F24E",
@@ -716,6 +772,26 @@ function centerMap(point, zoom) {
   liveMapMarker.setLatLng([point.lat, point.lon]);
 }
 
+/* Modo seguir: centra solo cuando el punto se acerca al borde del mapa.
+   Recentrar en cada punto reinicia el render de los tiles del mapa offline. */
+function seguirPunto(point) {
+  if (!liveMap) return false;
+  try {
+    const objetivo = liveMap.latLngToContainerPoint([point.lat, point.lon]);
+    const size = liveMap.getSize();
+    const margenX = size.x * 0.28;
+    const margenY = size.y * 0.3;
+    const dentro =
+      objetivo.x > margenX &&
+      objetivo.x < size.x - margenX &&
+      objetivo.y > margenY &&
+      objetivo.y < size.y - margenY;
+    return dentro;
+  } catch (e) {
+    return true;
+  }
+}
+
 function updateMap(point) {
   if (!liveMap) return;
   if (liveMapLine) liveMapLine.addLatLng([point.lat, point.lon]);
@@ -723,8 +799,9 @@ function updateMap(point) {
     if (!liveMap.hasLayer(liveMapMarker)) liveMapMarker.addTo(liveMap);
     liveMapMarker.setLatLng([point.lat, point.lon]);
   }
-  if (rec.points.length % 12 === 0 && liveMapLine) {
-    try { liveMap.fitBounds(liveMapLine.getBounds(), { padding: [24, 24], maxZoom: 16 }); } catch (e) {}
+  const primera = rec.points.length <= 1;
+  if (primera || !seguirPunto(point)) {
+    liveMap.panTo([point.lat, point.lon], { animate: false });
   }
 }
 

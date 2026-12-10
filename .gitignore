@@ -16,6 +16,10 @@ captures/
 dist/
 backup/
 
+# Mapas offline (regenerar con tools\make-zones.ps1)
+*.pmtiles
+tools/pmtiles/
+
 # Sistema
 Thumbs.db
 .DS_Store

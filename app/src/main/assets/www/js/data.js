@@ -2,6 +2,7 @@
 const ROUTES = [
   {
     id: "avila",
+    zone: "avila",
     name: "El Ávila · Sabas Nieves",
     place: "Caracas, Distrito Capital",
     area: "Waraira Repano",
@@ -30,6 +31,7 @@ const ROUTES = [
   },
   {
     id: "mucubaji",
+    zone: "merida",
     name: "Laguna de Mucubají",
     place: "Mérida, Mérida",
     area: "Sierra Nevada",
@@ -58,6 +60,7 @@ const ROUTES = [
   },
   {
     id: "picoaguila",
+    zone: "merida",
     name: "Pico El Águila · Mucuchíes",
     place: "Mérida, Mérida",
     area: "Páramo andino",
@@ -85,6 +88,7 @@ const ROUTES = [
   },
   {
     id: "copey",
+    zone: "margarita",
     name: "Cerro El Copey",
     place: "Isla de Margarita, Nueva Esparta",
     area: "Cerro El Copey",
@@ -112,6 +116,7 @@ const ROUTES = [
   },
   {
     id: "pittier",
+    zone: "pittier",
     name: "Henri Pittier · Rancho Grande",
     place: "Maracay, Aragua",
     area: "Henri Pittier",
@@ -140,6 +145,7 @@ const ROUTES = [
   },
   {
     id: "chuao",
+    zone: "pittier",
     name: "Choroní · Playa Chuao",
     place: "Choroní, Aragua",
     area: "Cordillera de la Costa",
@@ -168,6 +174,7 @@ const ROUTES = [
   },
   {
     id: "roraima",
+    zone: "roraima",
     name: "Roraima · Paraitepuy",
     place: "Gran Sabana, Bolívar",
     area: "La Gran Sabana",
@@ -196,6 +203,7 @@ const ROUTES = [
   },
   {
     id: "culata",
+    zone: "merida",
     name: "Páramo de La Culata · Mifafí",
     place: "Mérida, Mérida",
     area: "Sierra de La Culata",

@@ -97,20 +97,33 @@ service cloud.firestore {
 
 ## Mapas (gratis)
 
-- Ahora: **OpenTopoMap** con Leaflet (sin clave, con atribución, requiere
+- Online: **OpenTopoMap** con Leaflet (sin clave, con atribución, requiere
   internet). Si no hay conexión, el recorrido se sigue grabando y se dibuja
   sobre el fondo topográfico.
-- Siguiente opción: **MapLibre GL + OpenFreeMap** (vectorial, gratis, sin cuotas).
-- Función estrella: **mapas offline por zona** con PMTiles/Protomaps
-  (descarga gratuita y legal de datos OSM).
+- **Offline incluida**: 5 zonas en PMTiles de OpenStreetMap (Protomaps) dentro
+  del APK (`assets/maps/`, ~24 MB en total, zoom 15): El Ávila y Caracas,
+  Mérida (Mucubají, El Águila, La Culata), Henri Pittier y Choroní, Margarita
+  (Cerro El Copey) y Roraima. El mapa se renderiza con la librería
+  protomaps-leaflet y se sirve por rangos HTTP (206) desde `MainActivity`
+  (`/zones/`), leyendo assets o el disco sin internet.
+- Regenerar zonas: `powershell -File tools\make-zones.ps1` (usa
+  `tools\pmtiles\pmtiles.exe`; los `.pmtiles` no entran al repo).
+- La pantalla Grabar elige mapa automáticamente: si la ruta (o el punto actual)
+  cae en una zona instalada usa el mapa offline; si no, OpenTopoMap. El aviso
+  bajo el mapa muestra la zona activa.
+- El modo "seguir" recentra solo cuando el punto se acerca al borde: recentrar
+  en cada punto reinicia el render de los tiles.
+- Más zonas a futuro: descarga por `AndroidBridge.downloadMapZone` desde
+  Firebase Hosting (`https://trailgrip-cfe90.web.app/maps/*.pmtiles`).
 
 ## Pendientes
 
 1. Instalar y probar el APK en el Redmi 13C (grabación real con pantalla
    apagada, Google Sign-In y sincronización). ✔ Firebase listo: Auth
    (correo y Google) activado y Firestore creado en `southamerica-east1`.
-2. Fotos de rutas reales (las portadas actuales son SVG generadas; Storage
+2. Publicar el repo en GitHub (commits locales listos; falta `gh auth login`).
+3. Fotos de rutas reales (las portadas actuales son SVG generadas; Storage
    exige plan Blaze, se valorará Cloudinary).
-3. Mapas offline por zonas.
-4. Exportar/importar GPX.
-5. Compartir rutas entre cuentas (el respaldo del diario ya está).
+4. Descarga de más zonas (Firebase Hosting + `downloadMapZone`).
+5. Exportar/importar GPX.
+6. Compartir rutas entre cuentas (el respaldo del diario ya está).

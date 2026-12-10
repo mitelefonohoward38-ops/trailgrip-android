@@ -407,6 +407,7 @@ function renderProfile() {
       <span class="text-[9px] font-bold leading-tight">${escapeHtml(a.label)}</span>
     </div>`).join("");
   if (typeof renderAccountUI === "function") renderAccountUI();
+  if (typeof renderZones === "function") renderZones();
   callIcons();
 }
 

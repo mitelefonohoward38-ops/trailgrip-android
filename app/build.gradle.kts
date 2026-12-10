@@ -35,6 +35,11 @@ android {
         viewBinding = true
         buildConfig = true
     }
+
+    androidResources {
+        // Los mapas PMTiles se sirven por rangos, así que no deben comprimirse.
+        noCompress += "pmtiles"
+    }
 }
 
 dependencies {

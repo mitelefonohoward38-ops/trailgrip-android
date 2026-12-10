@@ -238,7 +238,7 @@
                 <div class="map-shell">
                     <div id="live-map" class="h-56 w-full topo"></div>
                     <div id="map-offline-note" class="hidden absolute inset-x-0 bottom-0 bg-forest-base/90 backdrop-blur px-3 py-2 text-[10px] text-sand flex items-center gap-2">
-                        <i data-lucide="wifi-off" class="w-3.5 h-3.5"></i> Sin conexión: el mapa no carga, pero tu recorrido se sigue grabando.
+                        <i data-lucide="wifi-off" class="w-3.5 h-3.5 shrink-0"></i> <span>Sin conexión: el mapa no carga, pero tu recorrido se sigue grabando.</span>
                     </div>
                 </div>
 
@@ -326,6 +326,12 @@
                     <span id="prof-badges" class="text-[10px] text-gray-500 font-bold"></span>
                 </div>
                 <div id="achievements" class="grid grid-cols-4 gap-2"></div>
+            </div>
+
+            <div class="card p-5 space-y-3" id="zones-panel">
+                <h2 class="text-sm font-extrabold flex items-center gap-2"><i data-lucide="map-pinned" class="w-4 h-4 text-lime"></i> Mapas offline</h2>
+                <p class="text-[10px] text-gray-500 leading-snug">Descarga una zona una vez y el mapa completo queda en el teléfono: graba y mira el terreno sin señal. Datos de OpenStreetMap, gratis.</p>
+                <div id="zones-list" class="space-y-2"></div>
             </div>
 
             <div class="card p-5 space-y-4">
@@ -475,6 +481,9 @@
     <script src="vendor/leaflet.js"></script>
     <script src="js/data.js"></script>
     <script src="js/core.js"></script>
+    <script src="vendor/pmtiles.js"></script>
+    <script src="vendor/protomaps-leaflet.js"></script>
+    <script src="js/zones.js"></script>
     <script src="js/views.js"></script>
     <script src="js/record.js"></script>
     <script src="js/native.js"></script>

@@ -58,6 +58,14 @@ import com.trailgrip.app.databinding.ActivityMainBinding
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayInputStream
+import java.io.File
+import java.io.FilterInputStream
+import java.io.FileOutputStream
+import java.io.InputStream
+import java.io.FileInputStream
+import java.net.HttpURLConnection
+import java.net.URL
 
 class MainActivity : AppCompatActivity() {
 
@@ -266,6 +274,9 @@ class MainActivity : AppCompatActivity() {
                 view: WebView,
                 request: WebResourceRequest
             ): WebResourceResponse? {
+                if (request.url.path?.startsWith("/zones/") == true) {
+                    return servirZona(request)
+                }
                 return assetLoader.shouldInterceptRequest(request.url)
             }
 
@@ -369,6 +380,112 @@ class MainActivity : AppCompatActivity() {
                 binding.webview.evaluateJavascript(js, null)
             }
         }
+    }
+
+    // ================= MAPAS OFFLINE =================
+
+    private fun directorioZonas(): File = File(filesDir, "maps")
+
+    private class RangoInputStream(
+        origen: InputStream,
+        private var restante: Long
+    ) : FilterInputStream(origen) {
+        override fun read(): Int {
+            if (restante <= 0) return -1
+            val r = super.read()
+            if (r >= 0) restante--
+            return r
+        }
+
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            if (restante <= 0) return -1
+            val n = super.read(b, off, minOf(len.toLong(), restante).toInt())
+            if (n > 0) restante -= n
+            return n
+        }
+    }
+
+    private fun respuestaTexto(codigo: Int, texto: String): WebResourceResponse {
+        val bytes = texto.toByteArray(Charsets.UTF_8)
+        val cabeceras = mapOf("Content-Length" to bytes.size.toString())
+        return WebResourceResponse(
+            "text/plain",
+            "utf-8",
+            codigo,
+            if (codigo == 404) "Not Found" else "Error",
+            cabeceras,
+            ByteArrayInputStream(bytes)
+        )
+    }
+
+    /** Abre una zona desde el disco (descargada) o desde los assets (incluida). */
+    private fun abrirZona(nombre: String): Pair<InputStream, Long>? {
+        val archivo = File(directorioZonas(), nombre)
+        if (archivo.exists()) {
+            return try {
+                Pair(FileInputStream(archivo), archivo.length())
+            } catch (e: Exception) {
+                null
+            }
+        }
+        return try {
+            val afd = assets.openFd("maps/$nombre")
+            val stream = afd.createInputStream()
+            Pair(stream, afd.length)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** Sirve los mapas PMTiles con soporte de rangos (HTTP 206) para la librería JS. */
+    private fun servirZona(request: WebResourceRequest): WebResourceResponse {
+        val nombre = request.url.lastPathSegment ?: ""
+        if (!nombre.endsWith(".pmtiles") || nombre.contains("..") || nombre.contains("/")) {
+            return respuestaTexto(404, "Zona no encontrada")
+        }
+        val abierto = abrirZona(nombre) ?: return respuestaTexto(404, "Zona no encontrada")
+        val total = abierto.second
+        val rango = request.requestHeaders?.get("Range")
+
+        if (rango != null && rango.startsWith("bytes=")) {
+            val partes = rango.removePrefix("bytes=").split("-")
+            val desde = (partes.getOrNull(0)?.toLongOrNull() ?: 0L).coerceIn(0, (total - 1).coerceAtLeast(0))
+            val hastaPedido = partes.getOrNull(1)?.toLongOrNull() ?: (total - 1)
+            val hasta = hastaPedido.coerceIn(desde, (total - 1).coerceAtLeast(0))
+            val longitud = hasta - desde + 1
+            return try {
+                abierto.first.skip(desde)
+                val cabeceras = mapOf(
+                    "Content-Range" to "bytes $desde-$hasta/$total",
+                    "Content-Length" to longitud.toString(),
+                    "Accept-Ranges" to "bytes"
+                )
+                WebResourceResponse(
+                    "application/octet-stream",
+                    null,
+                    206,
+                    "Partial Content",
+                    cabeceras,
+                    RangoInputStream(abierto.first, longitud)
+                )
+            } catch (e: Exception) {
+                try { abierto.first.close() } catch (e2: Exception) {}
+                respuestaTexto(500, "Error al leer la zona")
+            }
+        }
+
+        val cabeceras = mapOf(
+            "Content-Length" to total.toString(),
+            "Accept-Ranges" to "bytes"
+        )
+        return WebResourceResponse(
+            "application/octet-stream",
+            null,
+            200,
+            "OK",
+            cabeceras,
+            abierto.first
+        )
     }
 
     // ================= NUBE =================
@@ -960,6 +1077,129 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun openBatteryHelp() {
             runOnUiThread { abrirAjustesBateria() }
+        }
+
+        // ---- Mapas offline ----
+
+        @JavascriptInterface
+        fun listBundledZones(): String {
+            val lista = JSONArray()
+            val assetsZonas = try {
+                assets.list("maps") ?: emptyArray()
+            } catch (e: Exception) {
+                emptyArray()
+            }
+            assetsZonas.filter { it.endsWith(".pmtiles") }.forEach {
+                lista.put(it.removeSuffix(".pmtiles"))
+            }
+            return lista.toString()
+        }
+
+        @JavascriptInterface
+        fun listMapZones(): String {
+            val lista = JSONArray()
+            val dir = directorioZonas()
+            if (dir.exists()) {
+                dir.listFiles()?.forEach { archivo ->
+                    if (archivo.extension == "pmtiles") {
+                        lista.put(
+                            JSONObject().apply {
+                                put("id", archivo.nameWithoutExtension)
+                                put("sizeBytes", archivo.length())
+                                put("downloadedAt", archivo.lastModified())
+                            }
+                        )
+                    }
+                }
+            }
+            return lista.toString()
+        }
+
+        private fun avisarProgresoZona(id: String, pct: Int) {
+            llamarJs(
+                "window.onZoneProgress",
+                JSONObject().apply {
+                    put("id", id)
+                    put("pct", pct)
+                }.toString()
+            )
+        }
+
+        private fun avisarZonaLista(id: String, ok: Boolean, mensaje: String) {
+            llamarJs(
+                "window.onZoneReady",
+                JSONObject().apply {
+                    put("id", id)
+                    put("ok", ok)
+                    put("mensaje", mensaje)
+                }.toString()
+            )
+        }
+
+        @JavascriptInterface
+        fun downloadMapZone(id: String, url: String) {
+            if (!id.matches(Regex("[a-z0-9_]{1,40}"))) {
+                avisarZonaLista(id, false, "Zona no válida.")
+                return
+            }
+            Thread {
+                val dir = directorioZonas()
+                if (!dir.exists()) dir.mkdirs()
+                val temporal = File(dir, "$id.pmtiles.tmp")
+                val destino = File(dir, "$id.pmtiles")
+                try {
+                    val conexion = URL(url).openConnection() as HttpURLConnection
+                    conexion.connectTimeout = 20000
+                    conexion.readTimeout = 30000
+                    conexion.requestMethod = "GET"
+                    val total = conexion.contentLengthLong
+                    var leidos = 0L
+                    var ultimoAviso = 0L
+                    conexion.inputStream.use { entrada ->
+                        FileOutputStream(temporal).use { salida ->
+                            val bufer = ByteArray(64 * 1024)
+                            while (true) {
+                                val n = entrada.read(bufer)
+                                if (n < 0) break
+                                salida.write(bufer, 0, n)
+                                leidos += n
+                                val ahora = System.currentTimeMillis()
+                                if (total > 0 && ahora - ultimoAviso > 400) {
+                                    ultimoAviso = ahora
+                                    avisarProgresoZona(id, ((leidos * 100) / total).toInt())
+                                }
+                            }
+                        }
+                    }
+                    // Verificar que sea un archivo PMTiles (la firma empieza con "PM").
+                    temporal.inputStream().use { inspeccion ->
+                        val magia = ByteArray(2)
+                        if (inspeccion.read(magia) != 2 ||
+                            magia[0] != 0x50.toByte() ||
+                            magia[1] != 0x4D.toByte()
+                        ) {
+                            throw IllegalStateException("El archivo no es un mapa válido")
+                        }
+                    }
+                    if (destino.exists()) destino.delete()
+                    if (!temporal.renameTo(destino)) throw IllegalStateException("No se pudo guardar el mapa")
+                    avisarZonaLista(id, true, "")
+                } catch (e: Exception) {
+                    try { temporal.delete() } catch (e2: Exception) {}
+                    Log.w(TAG, "Descarga de zona falló", e)
+                    avisarZonaLista(id, false, "No se pudo descargar el mapa. Revisa tu conexión.")
+                }
+            }.start()
+        }
+
+        @JavascriptInterface
+        fun deleteMapZone(id: String) {
+            if (!id.matches(Regex("[a-z0-9_]{1,40}"))) return
+            try {
+                File(directorioZonas(), "$id.pmtiles").delete()
+            } catch (e: Exception) {
+                Log.w(TAG, "No se pudo liberar la zona", e)
+            }
         }
 
         @JavascriptInterface
