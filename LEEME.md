@@ -114,9 +114,18 @@ service cloud.firestore {
   el esquema de los tiles usa `kind` a secas — la v4.1 no pinta las calles).
   Se sirve por rangos HTTP (206) desde `MainActivity` (`/zones/`), leyendo
   assets o el disco sin internet.
-- El mapa en Grabar mide 288 px y tiene botón de **pantalla completa**: el
+- El mapa en Grabar mide 288 px y tiene botón de **pantalla completa** (el
   mismo mapa Leaflet se mueve a un overlay fijo con distancia y tiempo en vivo;
-  al volver se reubica en su sitio sin perder el recorrido.
+  al volver se reubica en su sitio sin perder el recorrido) y botón de
+  **centrar en mi ubicación**.
+- La fuente del mapa se **reevalúa en cada punto**: si la ruta actual tiene
+  zona descargada manda esa; si no, manda la zona que cubre el punto actual.
+  Así el mapa cambia solo de OpenTopoMap a offline (y viceversa) cuando cruzas
+  el borde de una zona. Si no hay zona ni conexión, la línea se dibuja sola y
+  un aviso lo indica.
+- El `destroyLiveMap` limpia la marca `_leaflet_id` del contenedor: si el
+  `remove()` de Leaflet falla a media animación, el próximo mapa se crea igual
+  (evita el bucle silencioso de "Map container is already initialized").
 - Regenerar zonas: `powershell -File tools\make-zones.ps1` (usa
   `tools\pmtiles\pmtiles.exe`; los `.pmtiles` no entran al repo).
 - La pantalla Grabar elige mapa automáticamente: si la ruta (o el punto actual)
