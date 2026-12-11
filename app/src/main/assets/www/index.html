@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es" class="dark">
 <head>
     <meta charset="UTF-8">
@@ -442,7 +442,7 @@
     <!-- ================= MODALES ================= -->
 
     <!-- Mapa a pantalla completa -->
-    <div id="map-fs" class="hidden fixed inset-0 z-[60] bg-forest-base">
+    <div id="map-fs" class="hidden fixed inset-0 z-[1500] bg-forest-base">
         <div id="map-fs-holder" class="absolute inset-0"></div>
         <button onclick="toggleMapFull()" aria-label="Salir de pantalla completa"
             class="absolute top-3 right-3 w-10 h-10 rounded-xl glass border border-white/15 flex items-center justify-center text-white active:scale-95 transition z-[1300]">
@@ -460,15 +460,15 @@
             La grabación sigue aunque salgas de esta pantalla. <button onclick="toggleMapFull()" class="text-lime font-bold">Volver</button>
         </p>
     </div>
-    <div id="route-modal" class="fixed inset-0 z-[60] hidden bg-forest-base overflow-y-auto" role="dialog" aria-modal="true" aria-label="Detalle de la ruta">
+    <div id="route-modal" class="fixed inset-0 z-[1800] hidden bg-forest-base overflow-y-auto" role="dialog" aria-modal="true" aria-label="Detalle de la ruta">
         <div class="max-w-2xl mx-auto min-h-full" id="route-body"></div>
     </div>
 
-    <div id="hike-modal" class="fixed inset-0 z-[60] hidden bg-black/70 backdrop-blur-sm overflow-y-auto p-4 flex items-start sm:items-center justify-center" role="dialog" aria-modal="true" aria-label="Detalle de la salida">
+    <div id="hike-modal" class="fixed inset-0 z-[1900] hidden bg-black/70 backdrop-blur-sm overflow-y-auto p-4 flex items-start sm:items-center justify-center" role="dialog" aria-modal="true" aria-label="Detalle de la salida">
         <div class="card w-full max-w-md overflow-hidden slide-up my-6" id="hike-body"></div>
     </div>
 
-    <div id="share-modal" class="fixed inset-0 z-[70] hidden bg-black/70 backdrop-blur-sm p-4 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="share-title">
+    <div id="share-modal" class="fixed inset-0 z-[2000] hidden bg-black/70 backdrop-blur-sm p-4 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="share-title">
         <div class="card w-full max-w-sm p-5 space-y-4 slide-up">
             <div class="flex items-center justify-between">
                 <h3 id="share-title" class="text-base font-extrabold flex items-center gap-2"><i data-lucide="share-2" class="w-4 h-4 text-lime"></i> Compartir</h3>
@@ -491,7 +491,7 @@
         </div>
     </div>
 
-    <div id="confirm-modal" class="fixed inset-0 z-[80] hidden bg-black/70 backdrop-blur-sm p-4 flex items-center justify-center" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div id="confirm-modal" class="fixed inset-0 z-[2100] hidden bg-black/70 backdrop-blur-sm p-4 flex items-center justify-center" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
         <div class="card w-full max-w-sm p-5 space-y-4 slide-up">
             <h3 id="confirm-title" class="text-base font-extrabold">¿Seguro?</h3>
             <p id="confirm-text" class="text-xs text-gray-400 leading-relaxed"></p>
@@ -502,7 +502,7 @@
         </div>
     </div>
 
-    <div id="toast" class="fixed left-1/2 -translate-x-1/2 bottom-24 md:bottom-8 z-[90] hidden">
+    <div id="toast" class="fixed left-1/2 -translate-x-1/2 bottom-24 md:bottom-8 z-[2200] hidden">
         <div class="glass border border-forest-border text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl flex items-center gap-2 max-w-[92vw]">
             <i data-lucide="info" class="w-4 h-4 text-lime shrink-0"></i>
             <span id="toast-msg"></span>
