@@ -369,6 +369,19 @@ function callIcons() {
 }
 
 /* ---------- Compartir ---------- */
+function codigoDe(route) {
+  if (!route) return "TRL-APP";
+  if (route.custom) {
+    if (!route.codigo) {
+      const aleatorio = Math.random().toString(36).replace(/[^a-z0-9]/gi, "").slice(0, 4).toUpperCase() || "X" + (Date.now() % 1000);
+      route.codigo = "TRL-" + aleatorio;
+      saveRoutes();
+    }
+    return route.codigo;
+  }
+  return shareCode(route);
+}
+
 function shareCode(route) {
   if (!route) return "TRL-APP";
   const idx = ROUTES.findIndex((r) => r.id === route.id) + 1;
@@ -380,16 +393,133 @@ function shareMessage() {
     return "TrailGrip: senderismo gratis, GPS sin conexión y rutas ilimitadas. Descárgala y nos vemos en el sendero.";
   }
   const r = shareTarget;
-  return `${r.name} · ${fmtDist(r.distance)} · desnivel +${fmtElev(r.gain)} · ${r.difficulty}. Código ${shareCode(r)} en TrailGrip.`;
+  return `${r.name} · ${fmtDist(r.distance)} · desnivel +${fmtElev(r.gain)} · ${r.difficulty}. Código ${codigoDe(r)} en TrailGrip.`;
 }
 
 function openShare(routeId) {
   shareTarget = routeId ? getRoute(routeId) : null;
-  const code = shareCode(shareTarget);
+  const code = codigoDe(shareTarget);
   $("share-code").textContent = code;
   $("share-text").textContent = shareMessage();
+  const custom = shareTarget && shareTarget.custom;
+  const bloques = $("share-custom");
+  if (bloques) bloques.classList.toggle("hidden", !custom);
+  const estado = $("share-cloud-estado");
+  if (estado) {
+    if (custom && shareTarget.codigoEnNube) {
+      estado.textContent = "Código activo en la nube ✔";
+      estado.classList.remove("hidden");
+    } else {
+      estado.classList.add("hidden");
+    }
+  }
+  const btnSubir = $("share-subir");
+  if (btnSubir) btnSubir.disabled = false;
   $("share-modal").classList.remove("hidden");
   callIcons();
+}
+
+function subirRutaACodigo() {
+  if (!shareTarget || !shareTarget.custom) return;
+  if (!ANDROID) {
+    showToast("La nube funciona en la app Android.");
+    return;
+  }
+  if (!currentUser) {
+    showToast("Inicia sesión para compartir en la nube.");
+    return;
+  }
+  const btnTxt = $("share-subir-txt");
+  if (btnTxt) btnTxt.textContent = "Subiendo...";
+  try {
+    ANDROID.subirRutaCompartida(JSON.stringify(shareTarget));
+  } catch (e) {
+    if (btnTxt) btnTxt.textContent = "Subir a la nube";
+    showToast("No se pudo subir la ruta.");
+  }
+}
+
+function onRutaSubida(ok, mensaje) {
+  const btnTxt = $("share-subir-txt");
+  if (btnTxt) btnTxt.textContent = "Subir a la nube";
+  if (ok === true || ok === "true") {
+    if (shareTarget) {
+      shareTarget.codigoEnNube = true;
+      saveRoutes();
+    }
+    const estado = $("share-cloud-estado");
+    if (estado) {
+      estado.textContent = "Código activo en la nube ✔";
+      estado.classList.remove("hidden");
+    }
+    showToast("Código listo para compartir.");
+  } else {
+    showToast(mensaje || "No se pudo subir la ruta.");
+  }
+}
+
+/* ---------- GPX ---------- */
+function gpxDeRuta(r) {
+  if (!r) return "";
+  const puntos = (r.puntos || []).filter((p) => isFinite(p.lat) && isFinite(p.lon));
+  const cuerpo = puntos
+    .map((p) => {
+      const ele = p.alt != null && isFinite(p.alt) ? `<ele>${Number(p.alt).toFixed(1)}</ele>` : "";
+      return `      <trkpt lat="${Number(p.lat).toFixed(6)}" lon="${Number(p.lon).toFixed(6)}">${ele}</trkpt>`;
+    })
+    .join("\n");
+  const nombre = escapeXml(r.name);
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="TrailGrip" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>${nombre}</name>
+    <desc>Distancia ${fmtDist(r.distance)} · desnivel +${fmtElev(r.gain)} · TrailGrip</desc>
+  </metadata>
+  <trk>
+    <name>${nombre}</name>
+    <trkseg>
+${cuerpo || "      <!-- sin puntos -->"}
+    </trkseg>
+  </trk>
+</gpx>`;
+}
+
+function escapeXml(texto) {
+  return String(texto || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function exportarGpxDeTarget() {
+  if (!shareTarget) return;
+  if (!shareTarget.puntos || !shareTarget.puntos.length) {
+    showToast("Esta ruta del catálogo no tiene trazo GPS todavía.");
+    return;
+  }
+  exportarGpx(shareTarget);
+}
+
+function exportarGpx(route) {
+  const contenido = gpxDeRuta(route);
+  if (!contenido) return;
+  const nombreArchivo =
+    "trailgrip-" + String(route.name || "ruta").toLowerCase().replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").slice(0, 40) + ".gpx";
+  if (ANDROID && ANDROID.compartirArchivo) {
+    try {
+      ANDROID.compartirArchivo(nombreArchivo, contenido);
+      return;
+    } catch (e) {}
+  }
+  /* En navegador: descarga directa. */
+  const blob = new Blob([contenido], { type: "application/gpx+xml" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = nombreArchivo;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast("GPX generado.");
 }
 
 function openShareApp() {
@@ -401,7 +531,7 @@ function closeShare() {
 }
 
 function copyShare() {
-  const text = `${shareCode(shareTarget)} · ${shareMessage()}`;
+  const text = `${codigoDe(shareTarget)} · ${shareMessage()}`;
   const done = () => showToast("Copiado al portapapeles.");
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(done).catch(fallbackCopy);

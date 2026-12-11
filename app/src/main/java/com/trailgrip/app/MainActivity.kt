@@ -34,6 +34,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
@@ -62,6 +63,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
@@ -82,6 +84,42 @@ class MainActivity : AppCompatActivity() {
         ActivityResultContracts.RequestPermission()
     ) {
         // Si lo niega, la grabación sigue funcionando sin aviso visible.
+    }
+
+    private val lanzarGpx = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        try {
+            val texto = contentResolver.openInputStream(uri)
+                ?.bufferedReader()?.use { it.readText() } ?: ""
+            val nombre = nombreArchivoDe(uri)
+            val respuesta = JSONObject()
+                .put("nombre", nombre)
+                .put("contenido", texto)
+            llamarJs("window.onGpxImportado", respuesta.toString())
+        } catch (e: Exception) {
+            Log.w(TAG, "No se pudo leer el GPX", e)
+            runOnUiThread {
+                Toast.makeText(this, "No se pudo leer el archivo.", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun nombreArchivoDe(uri: Uri): String {
+        return try {
+            contentResolver.query(
+                uri,
+                arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            } ?: "ruta-importada.gpx"
+        } catch (e: Exception) {
+            "ruta-importada.gpx"
+        }
     }
 
     private val permisoUbicacion = registerForActivityResult(
@@ -1100,6 +1138,127 @@ class MainActivity : AppCompatActivity() {
                 File(directorioZonas(), "$id.pmtiles").delete()
             } catch (e: Exception) {
                 Log.w(TAG, "No se pudo liberar la zona", e)
+            }
+        }
+
+        // ---- Compartir rutas (V3) ----
+
+        @JavascriptInterface
+        fun subirRutaCompartida(json: String) {
+            val usuario = auth.currentUser
+            if (usuario == null) {
+                avisarRutaSubida(false, "Inicia sesión para compartir en la nube.")
+                return
+            }
+            try {
+                val ruta = JSONObject(json)
+                val codigo = ruta.optString("codigo", "").uppercase(Locale.getDefault())
+                if (!codigo.matches(Regex("TRL-[A-Z0-9-]{2,20}"))) {
+                    avisarRutaSubida(false, "Código no válido.")
+                    return
+                }
+                val documento = hashMapOf<String, Any>(
+                    "ownerUid" to usuario.uid,
+                    "ownerEmail" to (usuario.email ?: ""),
+                    "nombre" to ruta.optString("nombre", ruta.optString("name", "Ruta")),
+                    "rutaJson" to json,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+                db.collection("rutas").document(codigo)
+                    .set(documento, SetOptions.merge())
+                    .addOnSuccessListener { avisarRutaSubida(true, "") }
+                    .addOnFailureListener { e ->
+                        Log.w(TAG, "No se pudo subir la ruta", e)
+                        avisarRutaSubida(false, "No se pudo subir. Revisa tu conexión.")
+                    }
+            } catch (e: Exception) {
+                Log.w(TAG, "Ruta a subir inválida", e)
+                avisarRutaSubida(false, "No se pudo subir la ruta.")
+            }
+        }
+
+        private fun avisarRutaSubida(ok: Boolean, mensaje: String) {
+            llamarJs(
+                "window.onRutaSubida",
+                JSONObject().apply {
+                    put("ok", ok)
+                    put("mensaje", mensaje)
+                }.toString()
+            )
+        }
+
+        @JavascriptInterface
+        fun obtenerRutaCompartida(codigo: String) {
+            val limpio = codigo.trim().uppercase(Locale.getDefault())
+            if (!limpio.matches(Regex("TRL-[A-Z0-9-]{2,20}"))) {
+                avisarRutaCompartida(false, limpio, "")
+                return
+            }
+            db.collection("rutas").document(limpio).get()
+                .addOnSuccessListener { documento ->
+                    if (documento.exists()) {
+                        val respuesta = JSONObject()
+                            .put("ok", true)
+                            .put("codigo", limpio)
+                            .put("rutaJson", documento.getString("rutaJson") ?: "{}")
+                        llamarJs("window.onRutaCompartida", respuesta.toString())
+                    } else {
+                        avisarRutaCompartida(false, limpio, "")
+                    }
+                }
+                .addOnFailureListener { e ->
+                    Log.w(TAG, "No se pudo buscar la ruta compartida", e)
+                    avisarRutaCompartida(false, limpio, "")
+                }
+        }
+
+        private fun avisarRutaCompartida(ok: Boolean, codigo: String, rutaJson: String) {
+            llamarJs(
+                "window.onRutaCompartida",
+                JSONObject().apply {
+                    put("ok", ok)
+                    put("codigo", codigo)
+                    put("rutaJson", rutaJson)
+                }.toString()
+            )
+        }
+
+        @JavascriptInterface
+        fun compartirArchivo(nombre: String, contenido: String) {
+            runOnUiThread {
+                try {
+                    val limpio = nombre.replace(Regex("[^a-zA-Z0-9._-]"), "_").ifEmpty { "ruta.gpx" }
+                    val carpeta = File(cacheDir, "compartidos")
+                    if (!carpeta.exists()) carpeta.mkdirs()
+                    val archivo = File(carpeta, limpio)
+                    archivo.writeText(contenido, Charsets.UTF_8)
+                    val uri = FileProvider.getUriForFile(
+                        this@MainActivity,
+                        "$packageName.fileprovider",
+                        archivo
+                    )
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "application/gpx+xml"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        putExtra(Intent.EXTRA_SUBJECT, limpio)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    startActivity(Intent.createChooser(intent, "Compartir ruta"))
+                } catch (e: Exception) {
+                    Log.w(TAG, "No se pudo compartir el archivo", e)
+                    Toast.makeText(this@MainActivity, "No se pudo compartir el GPX.", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun importarGpx() {
+            runOnUiThread {
+                try {
+                    lanzarGpx.launch(arrayOf("*/*"))
+                } catch (e: Exception) {
+                    Log.w(TAG, "No se pudo abrir el selector", e)
+                }
             }
         }
 

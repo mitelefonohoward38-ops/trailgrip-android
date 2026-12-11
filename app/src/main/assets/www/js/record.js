@@ -580,6 +580,16 @@ function muestrear(lista, n) {
   return out;
 }
 
+function muestrearPuntos(lista, n) {
+  const limpios = (lista || []).filter((p) => isFinite(p.lat) && isFinite(p.lon));
+  if (limpios.length <= n) return limpios;
+  const paso = limpios.length / n;
+  const out = [];
+  for (let i = 0; i < n; i++) out.push(limpios[Math.min(limpios.length - 1, Math.floor(i * paso))]);
+  out[out.length - 1] = limpios[limpios.length - 1];
+  return out;
+}
+
 function saveFinishedAsRoute() {
   if (!pendingHike) return;
   const typed = ($("fin-name").value || "").trim();
@@ -598,6 +608,7 @@ function saveFinishedAsRoute() {
 
   const ruta = {
     id: "u" + Date.now(),
+    codigo: null, // se genera al compartir
     name: nombre,
     place: "Ruta propia",
     area: "Grabada con TrailGrip",
@@ -616,7 +627,8 @@ function saveFinishedAsRoute() {
     elevation: elevation,
     pois: [],
     equipment: ["Calzado con agarre", "Agua según el calor"],
-    tags: ["Propia"]
+    tags: ["Propia"],
+    puntos: muestrearPuntos(pendingHike.points || [], 250)
   };
 
   routes.push(ruta);

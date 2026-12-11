@@ -283,6 +283,177 @@ async function deleteRoute(id) {
   showToast("Ruta eliminada.");
 }
 
+/* ---------- Canjear códigos e importar GPX (V3) ---------- */
+function openCanje() {
+  $("redeem-input").value = "";
+  $("redeem-modal").classList.remove("hidden");
+  callIcons();
+  setTimeout(() => { const i = $("redeem-input"); if (i) i.focus(); }, 250);
+}
+
+function closeCanje() {
+  $("redeem-modal").classList.add("hidden");
+}
+
+function canjearCodigo() {
+  const codigo = ($("redeem-input").value || "").trim().toUpperCase();
+  if (!/^TRL-[A-Z0-9-]{2,20}$/.test(codigo)) {
+    showToast("Escribe un código válido (TRL-...).");
+    return;
+  }
+  if (!ANDROID) {
+    showToast("El canje funciona en la app Android.");
+    return;
+  }
+  closeCanje();
+  showToast("Buscando la ruta...");
+  try {
+    ANDROID.obtenerRutaCompartida(codigo);
+  } catch (e) {
+    showToast("No se pudo buscar la ruta.");
+  }
+}
+
+function onRutaCompartida(json) {
+  let p = {};
+  try { p = JSON.parse(json || "{}"); } catch (e) {}
+  const codigo = (p.codigo || "").toUpperCase();
+
+  if (p.ok) {
+    let ruta = {};
+    try { ruta = JSON.parse(p.rutaJson || "{}"); } catch (e) {}
+    if (!ruta || !ruta.name) {
+      showToast("La ruta compartida está vacía.");
+      return;
+    }
+    ruta.id = codigo;
+    ruta.custom = true;
+    ruta.compartida = true;
+    ruta.codigo = codigo;
+    ruta.codigoEnNube = true;
+    if (ruta.puntos) ruta.puntos = ruta.puntos.filter((x) => isFinite(x.lat) && isFinite(x.lon));
+    const existe = routes.some((x) => x.id === codigo);
+    if (!existe) {
+      routes.unshift(ruta);
+      saveRoutes();
+    }
+    renderAll();
+    openRoute(codigo);
+    showToast(existe ? "Ya tenías esta ruta." : "Ruta añadida a tu catálogo.");
+    return;
+  }
+
+  /* No está en la nube: ¿es un código de las rutas del catálogo? */
+  const muestra = allRoutes().find((r) => codigoDe(r).toUpperCase() === codigo);
+  if (muestra) {
+    openRoute(muestra.id);
+    showToast("Ruta del catálogo de TrailGrip.");
+    return;
+  }
+  showToast("No se encontró ese código.");
+}
+
+
+function rutaDesdeGpx(nombreArchivo, texto) {
+  let doc;
+  try {
+    doc = new DOMParser().parseFromString(texto, "application/xml");
+  } catch (e) {
+    return null;
+  }
+  if (doc.getElementsByTagName("parsererror").length) return null;
+  let nodos = Array.from(doc.getElementsByTagName("trkpt"));
+  if (!nodos.length) nodos = Array.from(doc.getElementsByTagName("rtept"));
+  if (!nodos.length) nodos = Array.from(doc.getElementsByTagName("wpt"));
+  if (nodos.length < 3) return null;
+
+  const puntos = nodos
+    .map((n) => {
+      const lat = parseFloat(n.getAttribute("lat"));
+      const lon = parseFloat(n.getAttribute("lon"));
+      const ele = n.getElementsByTagName("ele")[0];
+      const alt = ele ? parseFloat(ele.textContent) : null;
+      return { lat: lat, lon: lon, alt: isFinite(alt) ? alt : null, t: 0 };
+    })
+    .filter((p) => isFinite(p.lat) && isFinite(p.lon));
+  if (puntos.length < 3) return null;
+
+  let distancia = 0;
+  for (let i = 1; i < puntos.length; i++) {
+    distancia += haversine(puntos[i - 1], puntos[i]);
+  }
+  let gain = 0;
+  let suave = null;
+  puntos.forEach((p) => {
+    if (p.alt == null) return;
+    if (suave != null && p.alt - suave > 1.5) gain += p.alt - suave;
+    suave = suave == null ? p.alt : suave * 0.75 + p.alt * 0.25;
+  });
+
+  const trk = doc.getElementsByTagName("trk")[0];
+  const nombreTag = trk && trk.getElementsByTagName("name")[0];
+  const nombre = (nombreTag ? nombreTag.textContent : "") || nombreArchivo.replace(/\.gpx$/i, "") || "Ruta importada";
+  const km = distancia / 1000;
+  const dificultad = km < 6 && gain < 350 ? "Fácil" : gain < 800 ? "Moderada" : "Exigente";
+
+  return {
+    id: "u" + Date.now(),
+    codigo: null,
+    name: nombre,
+    place: "Importada (GPX)",
+    area: "De otro senderista o app",
+    type: "Ida y vuelta",
+    difficulty: dificultad,
+    distance: Math.round(km * 100) / 100,
+    gain: Math.round(gain),
+    duration: Math.max(1, Math.round(km * 12)),
+    season: "Todo el año",
+    water: "Consulta antes de salir",
+    signal: "Según la zona",
+    custom: true,
+    importada: true,
+    createdAt: Date.now(),
+    author: "Importada",
+    desc: "Ruta importada desde un archivo GPX. Revisa la distancia y el desnivel calculados del trazo antes de salir.",
+    elevation: muestrear(
+      puntos.map((p) => p.alt).filter((v) => v != null),
+      12
+    ),
+    pois: [],
+    equipment: ["Calzado con agarre", "Agua según el calor"],
+    tags: ["Importada"],
+    puntos: muestrearPuntos(puntos, 400)
+  };
+}
+
+function onGpxImportado(json) {
+  let p = {};
+  try { p = JSON.parse(json || "{}"); } catch (e) {}
+  const ruta = rutaDesdeGpx(p.nombre || "", p.contenido || "");
+  if (!ruta) {
+    showToast("El archivo no parece un GPX con recorrido.");
+    return;
+  }
+  routes.unshift(ruta);
+  saveRoutes();
+  renderAll();
+  switchTab("routes");
+  openRoute(ruta.id);
+  showToast("Ruta importada: " + ruta.name);
+}
+
+function importarGpx() {
+  if (!ANDROID || !ANDROID.importarGpx) {
+    showToast("La importación funciona en la app Android.");
+    return;
+  }
+  try {
+    ANDROID.importarGpx();
+  } catch (e) {
+    showToast("No se pudo abrir el selector de archivos.");
+  }
+}
+
 function toggleFav(id) {
   if (favorites.has(id)) {
     favorites.delete(id);

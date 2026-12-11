@@ -126,6 +126,15 @@
                 </button>
             </div>
 
+            <div class="flex items-center gap-2">
+                <button onclick="openCanje()" class="flex-1 bg-forest-base hover:bg-forest-soft border border-forest-border text-gray-300 font-bold py-2.5 rounded-xl text-xs transition flex items-center justify-center gap-2">
+                    <i data-lucide="ticket" class="w-3.5 h-3.5"></i> Canjear código
+                </button>
+                <button onclick="importarGpx()" class="flex-1 bg-forest-base hover:bg-forest-soft border border-forest-border text-gray-300 font-bold py-2.5 rounded-xl text-xs transition flex items-center justify-center gap-2">
+                    <i data-lucide="file-up" class="w-3.5 h-3.5"></i> Importar GPX
+                </button>
+            </div>
+
             <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="diff-chips" role="group" aria-label="Filtrar por dificultad">
                 <button class="chip active" data-diff="all">Todas</button>
                 <button class="chip" data-diff="Fácil">Fácil</button>
@@ -478,6 +487,15 @@
             <div class="bg-forest-base border border-dashed border-forest-border rounded-xl p-4 text-center">
                 <p class="text-[10px] uppercase tracking-wider text-gray-500 font-bold mb-1">Código de la ruta</p>
                 <p id="share-code" class="text-xl font-black tracking-[0.2em] text-lime">TRL-000</p>
+                <p id="share-cloud-estado" class="hidden text-[10px] text-gray-500 mt-1"></p>
+            </div>
+            <div id="share-custom" class="hidden grid grid-cols-2 gap-2">
+                <button id="share-subir" onclick="subirRutaACodigo()" class="bg-forest-base border border-forest-border text-gray-300 font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2">
+                    <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i> <span id="share-subir-txt">Subir a la nube</span>
+                </button>
+                <button onclick="exportarGpxDeTarget()" class="bg-forest-base border border-forest-border text-gray-300 font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2">
+                    <i data-lucide="file-down" class="w-3.5 h-3.5"></i> Exportar GPX
+                </button>
             </div>
             <p class="text-[10px] text-gray-500 text-center">Comparte el código para que otro senderista encuentre esta ruta en TrailGrip.</p>
             <div class="grid grid-cols-2 gap-2">
@@ -488,6 +506,20 @@
                     <i data-lucide="send" class="w-3.5 h-3.5"></i> Compartir
                 </button>
             </div>
+        </div>
+    </div>
+
+    <div id="redeem-modal" class="fixed inset-0 z-[2000] hidden bg-black/70 backdrop-blur-sm p-4 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="redeem-title">
+        <div class="card w-full max-w-sm p-5 space-y-4 slide-up">
+            <div class="flex items-center justify-between">
+                <h3 id="redeem-title" class="text-base font-extrabold flex items-center gap-2"><i data-lucide="ticket" class="w-4 h-4 text-lime"></i> Canjear código</h3>
+                <button onclick="closeCanje()" class="text-gray-400 hover:text-white p-1" aria-label="Cerrar canje"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <p class="text-xs text-gray-400 leading-relaxed">Escribe el código que te compartió otro senderista (por ejemplo TRL-AVI-101) y la ruta aparecerá en tu catálogo.</p>
+            <input id="redeem-input" type="text" maxlength="24" placeholder="TRL-XXX-000" autocapitalize="characters" class="w-full bg-forest-base border border-forest-border rounded-xl px-3 py-3 text-sm uppercase tracking-widest text-center font-bold text-lime">
+            <button onclick="canjearCodigo()" class="w-full bg-lime hover:bg-lime-dark text-forest-base font-extrabold py-3 rounded-xl text-xs transition flex items-center justify-center gap-2">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i> Añadir a mi catálogo
+            </button>
         </div>
     </div>
 
