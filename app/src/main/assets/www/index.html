@@ -235,8 +235,12 @@
                     </div>
                 </div>
 
-                <div class="map-shell">
-                    <div id="live-map" class="h-56 w-full topo"></div>
+                <div class="map-shell relative" id="map-shell">
+                    <div id="live-map" class="h-72 w-full topo"></div>
+                    <button onclick="toggleMapFull()" aria-label="Pantalla completa"
+                        class="absolute top-2.5 right-2.5 w-9 h-9 rounded-xl glass border border-white/15 flex items-center justify-center text-white/85 active:scale-95 transition z-10">
+                        <i data-lucide="maximize-2" class="w-4 h-4"></i>
+                    </button>
                     <div id="map-offline-note" class="hidden absolute inset-x-0 bottom-0 bg-forest-base/90 backdrop-blur px-3 py-2 text-[10px] text-sand flex items-center gap-2">
                         <i data-lucide="wifi-off" class="w-3.5 h-3.5 shrink-0"></i> <span>Sin conexión: el mapa no carga, pero tu recorrido se sigue grabando.</span>
                     </div>
@@ -432,6 +436,22 @@
     </nav>
 
     <!-- ================= MODALES ================= -->
+
+    <!-- Mapa a pantalla completa -->
+    <div id="map-fs" class="hidden fixed inset-0 z-[60] bg-forest-base">
+        <div id="map-fs-holder" class="absolute inset-0"></div>
+        <button onclick="toggleMapFull()" aria-label="Salir de pantalla completa"
+            class="absolute top-3 right-3 w-10 h-10 rounded-xl glass border border-white/15 flex items-center justify-center text-white active:scale-95 transition z-10">
+            <i data-lucide="minimize-2" class="w-5 h-5"></i>
+        </button>
+        <div class="absolute top-3 left-3 z-10 flex gap-2">
+            <span class="text-[11px] font-extrabold bg-forest-base/90 border border-forest-border text-lime px-3 py-2 rounded-xl num" id="fs-dist">--</span>
+            <span class="text-[11px] font-extrabold bg-forest-base/90 border border-forest-border text-gray-300 px-3 py-2 rounded-xl num" id="fs-clock">--</span>
+        </div>
+        <p class="absolute bottom-3 inset-x-3 z-10 text-center text-[10px] text-gray-400 bg-forest-base/90 border border-forest-border rounded-xl py-2 px-3">
+            La grabación sigue aunque salgas de esta pantalla. <button onclick="toggleMapFull()" class="text-lime font-bold">Volver</button>
+        </p>
+    </div>
     <div id="route-modal" class="fixed inset-0 z-[60] hidden bg-forest-base overflow-y-auto" role="dialog" aria-modal="true" aria-label="Detalle de la ruta">
         <div class="max-w-2xl mx-auto min-h-full" id="route-body"></div>
     </div>

@@ -109,9 +109,14 @@ service cloud.firestore {
 - **Offline incluida**: 5 zonas en PMTiles de OpenStreetMap (Protomaps) dentro
   del APK (`assets/maps/`, ~24 MB en total, zoom 15): El Ávila y Caracas,
   Mérida (Mucubají, El Águila, La Culata), Henri Pittier y Choroní, Margarita
-  (Cerro El Copey) y Roraima. El mapa se renderiza con la librería
-  protomaps-leaflet y se sirve por rangos HTTP (206) desde `MainActivity`
-  (`/zones/`), leyendo assets o el disco sin internet.
+  (Cerro El Copey) y Roraima. El mapa se renderiza con **protomaps-leaflet 5.1**
+  (opción `flavor: "grayscale"`; la API cambió de `theme` a `flavor` en la v5 y
+  el esquema de los tiles usa `kind` a secas — la v4.1 no pinta las calles).
+  Se sirve por rangos HTTP (206) desde `MainActivity` (`/zones/`), leyendo
+  assets o el disco sin internet.
+- El mapa en Grabar mide 288 px y tiene botón de **pantalla completa**: el
+  mismo mapa Leaflet se mueve a un overlay fijo con distancia y tiempo en vivo;
+  al volver se reubica en su sitio sin perder el recorrido.
 - Regenerar zonas: `powershell -File tools\make-zones.ps1` (usa
   `tools\pmtiles\pmtiles.exe`; los `.pmtiles` no entran al repo).
 - La pantalla Grabar elige mapa automáticamente: si la ruta (o el punto actual)

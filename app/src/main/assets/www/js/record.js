@@ -697,6 +697,40 @@ function syncRecordUI() {
   callIcons();
 }
 
+/* ---------- Mapa a pantalla completa ---------- */
+/* Se mueve el mismo contenedor Leaflet: no se recrea el mapa ni se pierde
+   el recorrido dibujado. */
+let mapaEnPantallaCompleta = false;
+
+function toggleMapFull() {
+  const overlay = $("map-fs");
+  const holder = $("map-fs-holder");
+  const el = $("live-map");
+  if (!overlay || !holder || !el || !liveMap) return;
+  mapaEnPantallaCompleta = !mapaEnPantallaCompleta;
+
+  if (mapaEnPantallaCompleta) {
+    holder.appendChild(el);
+    el.classList.remove("h-72");
+    el.classList.add("h-full");
+    overlay.classList.remove("hidden");
+  } else {
+    const shell = $("map-shell");
+    shell.insertBefore(el, shell.firstChild);
+    el.classList.add("h-72");
+    el.classList.remove("h-full");
+    overlay.classList.add("hidden");
+  }
+  setTimeout(() => {
+    if (liveMap) liveMap.invalidateSize();
+    if (liveMap && rec.points.length) {
+      const ultimo = rec.points[rec.points.length - 1];
+      if (!seguirPunto(ultimo)) liveMap.panTo([ultimo.lat, ultimo.lon], { animate: false });
+    }
+  }, 250);
+  callIcons();
+}
+
 function updateLiveUI(force) {
   if (rec.status !== "recording" && rec.status !== "paused") return;
   const elapsed = elapsedMs();
@@ -709,6 +743,10 @@ function updateLiveUI(force) {
   $("live-pace").textContent = fmtPace(pace);
   $("live-alt").textContent = rec.altSmooth != null ? fmtElev(rec.altSmooth) : "--";
   $("live-acc").textContent = rec.accuracy != null ? `±${Math.round(rec.accuracy)} m` : "--";
+  const fsDist = $("fs-dist");
+  const fsClock = $("fs-clock");
+  if (fsDist) fsDist.textContent = fmtDist(rec.distance / 1000);
+  if (fsClock) fsClock.textContent = clock;
 
   if (force) {
     const hours = elapsed / 3600000;
@@ -762,14 +800,14 @@ function ensureLiveMap() {
       scrollWheelZoom: false,
       doubleClickZoom: false,
       dragging: true
-    }).setView([10.5061, -66.8336], 13);
+    }).setView([10.5061, -66.8336], 15);
 
     const offline = mapaOfflineDisponible();
     if (offline) {
       try {
         liveMapTiles = protomapsL.leafletLayer({
           url: offline.pmtiles,
-          theme: "dark",
+          flavor: "grayscale",
           maxDataZoom: 15,
           attribution: '&copy; OpenStreetMap · Mapa offline'
         });
@@ -862,7 +900,10 @@ function updateMap(point) {
     liveMapMarker.setLatLng([point.lat, point.lon]);
   }
   const primera = rec.points.length <= 1;
-  if (primera || !seguirPunto(point)) {
+  if (primera) {
+    /* Con el primer punto fiable, centrar de cerca para ver calles y senderos. */
+    liveMap.setView([point.lat, point.lon], Math.max(liveMap.getZoom(), 15), { animate: false });
+  } else if (!seguirPunto(point)) {
     liveMap.panTo([point.lat, point.lon], { animate: false });
   }
 }
