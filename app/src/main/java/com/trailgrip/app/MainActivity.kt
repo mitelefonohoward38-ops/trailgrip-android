@@ -58,12 +58,8 @@ import com.trailgrip.app.databinding.ActivityMainBinding
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.ByteArrayInputStream
 import java.io.File
-import java.io.FilterInputStream
 import java.io.FileOutputStream
-import java.io.InputStream
-import java.io.FileInputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -143,6 +139,10 @@ class MainActivity : AppCompatActivity() {
         TrackSession.listener = { estado ->
             llamarJs("window.onTrackUpdate", estado)
         }
+
+        // Mini servidor de mapas offline: debe estar listo antes de que la web
+        // pida el primer rango del archivo PMTiles.
+        ServidorZonas.iniciar(this)
 
         binding.webview.loadUrl("$URL_APP?v=${BuildConfig.VERSION_CODE}")
     }
@@ -274,9 +274,6 @@ class MainActivity : AppCompatActivity() {
                 view: WebView,
                 request: WebResourceRequest
             ): WebResourceResponse? {
-                if (request.url.path?.startsWith("/zones/") == true) {
-                    return servirZona(request)
-                }
                 return assetLoader.shouldInterceptRequest(request.url)
             }
 
@@ -386,110 +383,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun directorioZonas(): File = File(filesDir, "maps")
 
-    private class RangoInputStream(
-        origen: InputStream,
-        private var restante: Long
-    ) : FilterInputStream(origen) {
-        override fun read(): Int {
-            if (restante <= 0) return -1
-            val r = super.read()
-            if (r >= 0) restante--
-            return r
-        }
-
-        override fun read(b: ByteArray, off: Int, len: Int): Int {
-            if (restante <= 0) return -1
-            val n = super.read(b, off, minOf(len.toLong(), restante).toInt())
-            if (n > 0) restante -= n
-            return n
-        }
-    }
-
-    private fun respuestaTexto(codigo: Int, texto: String): WebResourceResponse {
-        val bytes = texto.toByteArray(Charsets.UTF_8)
-        val cabeceras = mapOf("Content-Length" to bytes.size.toString())
-        return WebResourceResponse(
-            "text/plain",
-            "utf-8",
-            codigo,
-            if (codigo == 404) "Not Found" else "Error",
-            cabeceras,
-            ByteArrayInputStream(bytes)
-        )
-    }
-
-    /** Abre una zona desde el disco (descargada) o desde los assets (incluida). */
-    private fun abrirZona(nombre: String): Pair<InputStream, Long>? {
-        val archivo = File(directorioZonas(), nombre)
-        if (archivo.exists()) {
-            return try {
-                Pair(FileInputStream(archivo), archivo.length())
-            } catch (e: Exception) {
-                null
-            }
-        }
-        return try {
-            val afd = assets.openFd("maps/$nombre")
-            val stream = afd.createInputStream()
-            Pair(stream, afd.length)
-        } catch (e: Exception) {
-            null
-        }
-    }
-
-    /** Sirve los mapas PMTiles con soporte de rangos (HTTP 206) para la librería JS. */
-    private fun servirZona(request: WebResourceRequest): WebResourceResponse {
-        val nombre = request.url.lastPathSegment ?: ""
-        if (!nombre.endsWith(".pmtiles") || nombre.contains("..") || nombre.contains("/")) {
-            return respuestaTexto(404, "Zona no encontrada")
-        }
-        val abierto = abrirZona(nombre) ?: return respuestaTexto(404, "Zona no encontrada")
-        val total = abierto.second
-        val rango = request.requestHeaders?.get("Range")
-
-        if (rango != null && rango.startsWith("bytes=")) {
-            val partes = rango.removePrefix("bytes=").split("-")
-            val desde = (partes.getOrNull(0)?.toLongOrNull() ?: 0L).coerceIn(0, (total - 1).coerceAtLeast(0))
-            val hastaPedido = partes.getOrNull(1)?.toLongOrNull() ?: (total - 1)
-            val hasta = hastaPedido.coerceIn(desde, (total - 1).coerceAtLeast(0))
-            val longitud = hasta - desde + 1
-            return try {
-                abierto.first.skip(desde)
-                val cabeceras = mapOf(
-                    "Content-Range" to "bytes $desde-$hasta/$total",
-                    "Content-Length" to longitud.toString(),
-                    "Accept-Ranges" to "bytes"
-                )
-                WebResourceResponse(
-                    "application/octet-stream",
-                    null,
-                    206,
-                    "Partial Content",
-                    cabeceras,
-                    RangoInputStream(abierto.first, longitud)
-                )
-            } catch (e: Exception) {
-                try { abierto.first.close() } catch (e2: Exception) {}
-                respuestaTexto(500, "Error al leer la zona")
-            }
-        }
-
-        val cabeceras = mapOf(
-            "Content-Length" to total.toString(),
-            "Accept-Ranges" to "bytes"
-        )
-        return WebResourceResponse(
-            "application/octet-stream",
-            null,
-            200,
-            "OK",
-            cabeceras,
-            abierto.first
-        )
-    }
-
     // ================= NUBE =================
-
     private fun cargarNube() {
         val uid = auth.currentUser?.uid ?: return
         db.collection("users").document(uid).get()
@@ -1084,6 +978,9 @@ class MainActivity : AppCompatActivity() {
         }
 
         // ---- Mapas offline ----
+
+        @JavascriptInterface
+        fun zoneBaseUrl(): String = "http://127.0.0.1:" + ServidorZonas.puerto + "/zones"
 
         @JavascriptInterface
         fun listBundledZones(): String {

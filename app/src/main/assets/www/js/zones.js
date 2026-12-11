@@ -56,6 +56,9 @@ function zoneUrl(id) {
   if (typeof window !== "undefined" && window.MOCK_ZONE_BASE) {
     return window.MOCK_ZONE_BASE + id + ".pmtiles";
   }
+  if (ANDROID && ANDROID.zoneBaseUrl) {
+    return ANDROID.zoneBaseUrl() + "/" + id + ".pmtiles";
+  }
   if (ANDROID) return "https://appassets.androidplatform.net/zones/" + id + ".pmtiles";
   return "http://127.0.0.1:8782/zones/" + id + ".pmtiles"; // solo pruebas
 }
