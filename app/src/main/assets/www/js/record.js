@@ -867,6 +867,23 @@ function verificarFuenteMapa() {
   tipoMapaActual = nuevoTipo;
   mapTileErrors = 0;
   pintarNota(deseado);
+
+  /* El primer render de los tiles vectoriales a veces se queda colgado en el
+     teléfono hasta que algo lo empuja (un zoom, un pellizco). Aquí el empujón
+     es automático: re-render forzado a los 0,7 s y 2,2 s. */
+  if (deseado) {
+    setTimeout(() => {
+      if (liveMapTiles && liveMapTiles.rerenderTiles) {
+        try { liveMapTiles.rerenderTiles(); } catch (e) {}
+      }
+      if (liveMap) liveMap.invalidateSize();
+    }, 700);
+    setTimeout(() => {
+      if (liveMapTiles && liveMapTiles.rerenderTiles) {
+        try { liveMapTiles.rerenderTiles(); } catch (e) {}
+      }
+    }, 2200);
+  }
 }
 
 function ensureLiveMap() {

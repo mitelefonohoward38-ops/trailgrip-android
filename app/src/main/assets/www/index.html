@@ -238,11 +238,11 @@
                 <div class="map-shell relative" id="map-shell">
                     <div id="live-map" class="h-72 w-full topo"></div>
                     <button onclick="centrarMapa()" aria-label="Centrar en mi ubicación"
-                        class="absolute top-2.5 right-14 w-9 h-9 rounded-xl glass border border-white/15 flex items-center justify-center text-white/85 active:scale-95 transition z-10">
+                        class="absolute top-2.5 right-14 w-9 h-9 rounded-xl glass border border-white/15 flex items-center justify-center text-white/85 active:scale-95 transition z-[1300]">
                         <i data-lucide="locate-fixed" class="w-4 h-4"></i>
                     </button>
                     <button onclick="toggleMapFull()" aria-label="Pantalla completa"
-                        class="absolute top-2.5 right-2.5 w-9 h-9 rounded-xl glass border border-white/15 flex items-center justify-center text-white/85 active:scale-95 transition z-10">
+                        class="absolute top-2.5 right-2.5 w-9 h-9 rounded-xl glass border border-white/15 flex items-center justify-center text-white/85 active:scale-95 transition z-[1300]">
                         <i data-lucide="maximize-2" class="w-4 h-4"></i>
                     </button>
                     <div id="map-offline-note" class="hidden absolute inset-x-0 bottom-0 bg-forest-base/90 backdrop-blur px-3 py-2 text-[10px] text-sand flex items-center gap-2">
@@ -445,11 +445,11 @@
     <div id="map-fs" class="hidden fixed inset-0 z-[60] bg-forest-base">
         <div id="map-fs-holder" class="absolute inset-0"></div>
         <button onclick="toggleMapFull()" aria-label="Salir de pantalla completa"
-            class="absolute top-3 right-3 w-10 h-10 rounded-xl glass border border-white/15 flex items-center justify-center text-white active:scale-95 transition z-10">
+            class="absolute top-3 right-3 w-10 h-10 rounded-xl glass border border-white/15 flex items-center justify-center text-white active:scale-95 transition z-[1300]">
             <i data-lucide="minimize-2" class="w-5 h-5"></i>
         </button>
         <button onclick="centrarMapa()" aria-label="Centrar en mi ubicación"
-            class="absolute bottom-16 right-3 w-11 h-11 rounded-full glass border border-white/20 flex items-center justify-center text-white active:scale-95 transition z-10 shadow-lg">
+            class="absolute bottom-16 right-3 w-11 h-11 rounded-full glass border border-white/20 flex items-center justify-center text-white active:scale-95 transition z-[1300] shadow-lg">
             <i data-lucide="locate-fixed" class="w-5 h-5"></i>
         </button>
         <div class="absolute top-3 left-3 z-10 flex gap-2">
