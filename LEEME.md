@@ -136,6 +136,21 @@ service cloud.firestore {
 - Más zonas a futuro: descarga por `AndroidBridge.downloadMapZone` desde
   Firebase Hosting (`https://trailgrip-cfe90.web.app/maps/*.pmtiles`).
 
+## Compartir rutas (V3)
+
+- **Código de ruta**: cada ruta tiene un código (`TRL-XXX`...). En Compartir,
+  las rutas propias se pueden **subir a la nube** (`rutas/{codigo}` en Firestore,
+  requiere sesión); quien recibe el código lo canjea en "Canjear código" de la
+  pantalla Rutas y la ruta llega completa a su catálogo. Los códigos de las
+  rutas del catálogo simplemente abren la ruta de ejemplo correspondiente.
+- **GPX**: las rutas propias guardan su trazo GPS (recortado a 250 puntos al
+  crearse) y se pueden **exportar como GPX 1.1** (compartido por el selector de
+  Android vía FileProvider) e **importar** (botón "Importar GPX" → selector de
+  archivos; calcula distancia, desnivel y perfil del trazo). Las rutas del
+  catálogo de ejemplo no tienen trazo GPS todavía, así que no exportan GPX.
+- Reglas de Firestore para `rutas/{codigo}`: en `firestore.rules` de este repo
+  (deben pegarse también en la consola de Firebase).
+
 ## Pendientes
 
 1. Instalar y probar el APK en el Redmi 13C (grabación real con pantalla
