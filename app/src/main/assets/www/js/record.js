@@ -790,16 +790,22 @@ let tipoMapaActual = null;
 
 function mapaOfflineDisponible() {
   if (typeof protomapsL === "undefined") return null;
+  /* Primero: la zona que cubre la posición actual. Si estás en Chacao con la
+     ruta de Mucubají seleccionada, el mapa debe mostrar Chacao. */
   const centro = rec.points.length
     ? rec.points[rec.points.length - 1]
-    : { lat: 10.5061, lon: -66.8336 };
-  const zona = zoneForCoords(centro.lat, centro.lon);
+    : null;
+  if (centro) {
+    const zona = zoneForCoords(centro.lat, centro.lon);
+    if (zona) return { zona: zona, pmtiles: zoneUrl(zona.id) };
+  }
+  /* Respaldo: la zona de la ruta elegida (útil antes del primer fix GPS:
+     muestra el área de la ruta; con el primer fix se cambia a tu zona). */
   const ruta = rec.routeId ? getRoute(rec.routeId) : null;
   if (ruta && ruta.zone && zoneInstalled(ruta.zone)) {
     const zr = OFFLINE_ZONES.find((z) => z.id === ruta.zone);
     if (zr) return { zona: zr, pmtiles: zoneUrl(zr.id) };
   }
-  if (zona) return { zona: zona, pmtiles: zoneUrl(zona.id) };
   return null;
 }
 
