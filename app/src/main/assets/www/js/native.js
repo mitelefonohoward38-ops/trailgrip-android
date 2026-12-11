@@ -5,6 +5,15 @@ let syncState = "local";
 let cloudTimer = null;
 let cloudLoaded = false;
 
+/* Cuenta obligatoria: la app no se usa sin sesión, pero la sesión queda
+   guardada y la app abre sin conexión. */
+let authResolved = false;
+const OWNER_KEY = "trailgrip_owner_uid";
+let ownerUid = null;
+try {
+  ownerUid = localStorage.getItem(OWNER_KEY) || null;
+} catch (e) {}
+
 const SYNC_LABELS = {
   local: "Local",
   syncing: "Sincronizando",
@@ -66,6 +75,55 @@ function renderAccountUI() {
   callIcons();
 }
 
+/* ---------- Puerta de acceso ---------- */
+function actualizarPuerta() {
+  const gate = $("auth-gate");
+  if (!gate) return;
+  if (!ANDROID) {
+    gate.classList.add("hidden");
+    return;
+  }
+  const abierta = !currentUser;
+  gate.classList.toggle("hidden", !abierta);
+  if (!abierta) return;
+  const cargando = $("auth-gate-loading");
+  const cuerpo = $("auth-gate-body");
+  if (cargando) cargando.classList.toggle("hidden", authResolved);
+  if (cuerpo) cuerpo.classList.toggle("hidden", !authResolved);
+  callIcons();
+}
+
+function toggleAyudaAcceso() {
+  const ayuda = $("auth-gate-ayuda");
+  if (ayuda) ayuda.classList.toggle("hidden");
+}
+
+function limpiarDatosDeCuenta(nombre) {
+  hikes = [];
+  deletedHikes = [];
+  routes = [];
+  deletedRoutes = [];
+  favorites = new Set();
+  favUpdatedAt = 0;
+  profile = { name: nombre || "Senderista" };
+  store.set(LS_KEYS.hikes, hikes);
+  store.set(LS_KEYS.deleted, deletedHikes);
+  store.set(LS_KEYS.routes, routes);
+  store.set(LS_KEYS.deletedRoutes, deletedRoutes);
+  store.set(LS_KEYS.favs, []);
+  store.set(LS_KEYS.favsUpdated, 0);
+  store.set(LS_KEYS.profile, profile);
+  cloudLoaded = false;
+}
+
+function refrescarTrasCuenta() {
+  if (typeof document === "undefined" || document.readyState === "loading") return;
+  try { renderAccountUI(); } catch (e) {}
+  try { if (typeof renderProfile === "function") renderProfile(); } catch (e) {}
+  try { if (typeof renderAll === "function") renderAll(); } catch (e) {}
+  actualizarPuerta();
+}
+
 function setUser(json) {
   let usuario = {};
   try {
@@ -74,6 +132,21 @@ function setUser(json) {
   const nuevo = usuario && usuario.uid ? usuario : null;
   const anterior = currentUser ? currentUser.uid : null;
   currentUser = nuevo;
+  authResolved = true;
+
+  /* Primer inicio de sesión en este teléfono: se adoptan los datos locales
+     (por ejemplo, una salida grabada antes de crear la cuenta). Si entra
+     otra persona, sus datos no se mezclan con los de la anterior. */
+  if (nuevo) {
+    if (!ownerUid) {
+      ownerUid = nuevo.uid;
+      try { localStorage.setItem(OWNER_KEY, ownerUid); } catch (e) {}
+    } else if (ownerUid !== nuevo.uid) {
+      limpiarDatosDeCuenta(nuevo.name);
+      ownerUid = nuevo.uid;
+      try { localStorage.setItem(OWNER_KEY, ownerUid); } catch (e) {}
+    }
+  }
 
   if (nuevo && nuevo.name) {
     profile.name = nuevo.name;
@@ -82,15 +155,15 @@ function setUser(json) {
 
   if (nuevo && nuevo.uid !== anterior) {
     cloudLoaded = false;
-    renderAccountUI();
-    if (typeof renderProfile === "function") renderProfile();
+    refrescarTrasCuenta();
     requestCloudSync();
   } else if (!nuevo && anterior) {
     cloudLoaded = false;
     setSyncState("local");
-    if (typeof renderProfile === "function") renderProfile();
+    refrescarTrasCuenta();
   } else {
     renderAccountUI();
+    actualizarPuerta();
   }
 }
 
@@ -110,7 +183,7 @@ async function logout() {
   if (!currentUser) return;
   const ok = await confirmAction(
     "¿Cerrar sesión?",
-    "Tus salidas seguirán guardadas en este teléfono. Podrás volver a sincronizarlas cuando inicies sesión.",
+    "Tus salidas quedan guardadas en tu cuenta. Si vuelves a entrar con la misma cuenta, las recuperas.",
     "Cerrar sesión"
   );
   if (!ok) return;
@@ -121,6 +194,7 @@ async function logout() {
   try {
     ANDROID.logout();
   } catch (e) {}
+  actualizarPuerta();
   showToast("Sesión cerrada.");
 }
 
@@ -275,6 +349,11 @@ function onAccountResult(accion, ok, mensaje) {
     currentUser = null;
     cloudLoaded = false;
     setSyncState("local");
+    limpiarDatosDeCuenta("Senderista");
+    ownerUid = null;
+    try { localStorage.removeItem(OWNER_KEY); } catch (e) {}
     if (typeof renderProfile === "function") renderProfile();
+    if (typeof renderAll === "function") renderAll();
+    actualizarPuerta();
   }
 }

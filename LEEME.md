@@ -22,8 +22,13 @@ Repositorio: https://github.com/mitelefonohoward38-ops/trailgrip-android (privad
   sigue grabando con la pantalla apagada o con la app cerrada.
 - **Sesión persistente**: `TrackSession` guarda el recorrido en disco cada pocos
   segundos; si Android cierra la app, la salida se restaura al volver.
-- **Cuentas opcionales**: la app se usa sin cuenta. Desde Perfil se inicia
-  sesión (correo o Google) para respaldar y sincronizar (`native.js` + Firestore).
+- **Cuenta obligatoria (b8)**: la app pide iniciar sesión o crear cuenta la
+  primera vez (`#auth-gate`). La sesión de Firebase queda guardada: después la
+  app abre sin conexión y no vuelve a pedirla. Los datos locales se asocian a la
+  cuenta (`trailgrip_owner_uid`); si entra otra persona en el mismo teléfono, no
+  se mezclan sus salidas (se limpia lo local y se baja lo de su cuenta). La
+  primera cuenta que entra adopta los datos que ya existieran en el teléfono.
+  LoginActivity ya no ofrece "continuar sin cuenta".
 - Datos locales en `localStorage`; Firestore (`users/{uid}`) como respaldo con
   fusión por id y lista de borrados.
 - Catálogo de 8 rutas de Venezuela (El Ávila, Mucubají, El Águila, El Copey,
@@ -34,7 +39,7 @@ Repositorio: https://github.com/mitelefonohoward38-ops/trailgrip-android (privad
 ```
 app/src/main/java/com/trailgrip/app/
   MainActivity.kt   WebView, puente JS, nube, cuenta, permisos
-  LoginActivity.kt  entrar/registro con correo, Google y "continuar sin cuenta"
+  LoginActivity.kt  entrar/registro con correo y Google (obligatorio desde b8)
   TrackService.kt   servicio GPS en primer plano con notificación
   TrackSession.kt   estado de la salida (puntos, distancia, desnivel) en disco
 app/src/main/assets/www/
@@ -160,6 +165,9 @@ service cloud.firestore {
 3. Fotos de rutas reales (las portadas actuales son SVG generadas; Storage
    exige plan Blaze, se valorará Cloudinary).
 4. Descarga de más zonas (Firebase Hosting + `downloadMapZone`).
-5. Exportar/importar GPX.
-6. Compartir rutas entre cuentas (la V1 — "guardar salida como ruta" — ya está;
-   falta el código de compartir de la V3).
+5. ✔ GPX: exportar e importar (V3, b7).
+6. ✔ Compartir rutas por código en la nube (V3, b7).
+7. Probar la puerta de acceso b8: entrar, cerrar la app, abrirla sin conexión,
+   cerrar sesión y comprobar que vuelve a pedir cuenta.
+8. Navegación por trazo (avisar desvío) y centrar el mapa en el inicio de rutas
+   lejanas.

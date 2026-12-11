@@ -141,6 +141,9 @@ function boot() {
   });
 
   window.handleAndroidBack = function () {
+    const gate = $("auth-gate");
+    if (gate && !gate.classList.contains("hidden")) return false;
+
     const confirmModal = $("confirm-modal");
     const shareModal = $("share-modal");
     const hikeModal = $("hike-modal");
@@ -179,6 +182,18 @@ function boot() {
       window.onTrackState(ANDROID.getTrackState());
     } catch (e) {}
     if (rec.status === "finished") switchTab("record");
+  }
+
+  /* Cuenta obligatoria: si el estado de sesión no llega, se muestra igual el
+     botón para entrar (nunca se deja la pantalla bloqueada). */
+  if (typeof actualizarPuerta === "function") {
+    actualizarPuerta();
+    setTimeout(() => {
+      if (!authResolved) {
+        authResolved = true;
+        actualizarPuerta();
+      }
+    }, 3000);
   }
 }
 

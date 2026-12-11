@@ -51,7 +51,9 @@ class LoginActivity : AppCompatActivity() {
         binding.botonCambio.setOnClickListener { cambiarModo() }
         binding.olvide.setOnClickListener { recuperarClave() }
         binding.botonCerrar.setOnClickListener { finish() }
-        binding.botonOmitir.setOnClickListener { finish() }
+        /* La cuenta es obligatoria (b8): no se ofrece "continuar sin cuenta".
+           Quien cierre el acceso vuelve a la puerta de entrada de la app. */
+        binding.botonOmitir.visibility = View.GONE
     }
 
     private fun cambiarModo() {

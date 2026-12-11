@@ -10,6 +10,65 @@
 </head>
 <body class="min-h-screen pb-28 md:pb-10">
 
+    <!-- Puerta de acceso: la app pide cuenta una sola vez -->
+    <div id="auth-gate" class="fixed inset-0 z-[3000] bg-forest-base overflow-y-auto">
+        <div class="min-h-full flex flex-col justify-center px-6 py-10 max-w-md mx-auto w-full">
+            <div class="text-center space-y-5">
+                <div class="mx-auto w-16 h-16 rounded-2xl bg-gradient-to-tr from-lime to-mint text-forest-base flex items-center justify-center shadow-lg">
+                    <i data-lucide="mountain-snow" class="w-9 h-9 stroke-[2.5]"></i>
+                </div>
+                <div>
+                    <h1 class="text-3xl font-extrabold tracking-wider">TRAIL<span class="text-lime">GRIP</span></h1>
+                    <p class="text-sm text-gray-400 mt-2 leading-relaxed">Senderismo gratis, sin anuncios y con mapas que funcionan sin señal.</p>
+                </div>
+            </div>
+
+            <div id="auth-gate-loading" class="flex flex-col items-center gap-3 mt-10">
+                <span class="w-6 h-6 border-2 border-lime border-t-transparent rounded-full animate-spin"></span>
+                <p class="text-xs text-gray-500">Comprobando tu cuenta…</p>
+            </div>
+
+            <div id="auth-gate-body" class="hidden mt-8 space-y-6">
+                <ul class="space-y-3 text-sm text-gray-300">
+                    <li class="flex items-start gap-3">
+                        <i data-lucide="check-circle-2" class="w-4 h-4 text-lime shrink-0 mt-0.5"></i>
+                        <span>Tus salidas y rutas propias siempre contigo, aunque cambies de teléfono.</span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <i data-lucide="check-circle-2" class="w-4 h-4 text-lime shrink-0 mt-0.5"></i>
+                        <span>Mapas offline de El Ávila, Mérida y más zonas, incluidos en la app.</span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <i data-lucide="check-circle-2" class="w-4 h-4 text-lime shrink-0 mt-0.5"></i>
+                        <span>Comparte tus rutas con un código o expórtalas en GPX.</span>
+                    </li>
+                </ul>
+
+                <div class="space-y-3">
+                    <button onclick="openLogin()" class="w-full bg-lime hover:bg-lime-dark text-forest-base font-extrabold py-3.5 rounded-xl text-sm transition flex items-center justify-center gap-2">
+                        <i data-lucide="log-in" class="w-4 h-4"></i> Crear cuenta o iniciar sesión
+                    </button>
+                    <p class="text-[11px] text-gray-500 text-center leading-relaxed">
+                        Solo se pide una vez. Después la app abre sin conexión y no vuelve a pedirla.
+                    </p>
+                </div>
+
+                <div class="text-center">
+                    <button onclick="toggleAyudaAcceso()" class="text-[11px] text-gray-400 underline underline-offset-2">¿Problemas para entrar?</button>
+                    <div id="auth-gate-ayuda" class="hidden mt-3 text-left bg-forest-card border border-forest-border rounded-xl p-4 text-[11px] text-gray-400 leading-relaxed space-y-2">
+                        <p>Para crear la cuenta o entrar por primera vez necesitas internet (Wi-Fi o datos). Luego la app funciona sin señal.</p>
+                        <p>Si olvidaste tu contraseña, en la pantalla de acceso toca “¿Olvidaste tu contraseña?” y te llega un correo para cambiarla.</p>
+                        <p>Si el correo no aparece, revisa la carpeta de spam.</p>
+                    </div>
+                </div>
+            </div>
+
+            <p class="mt-10 text-[10px] text-gray-600 text-center leading-relaxed">
+                TrailGrip no vende tus datos. Tus salidas solo las ves tú.
+            </p>
+        </div>
+    </div>
+
     <!-- Cabecera -->
     <header class="sticky top-0 z-40 glass border-b border-forest-border">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
