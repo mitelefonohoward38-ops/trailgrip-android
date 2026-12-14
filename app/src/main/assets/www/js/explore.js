@@ -11,6 +11,8 @@ let rmTotal = 0;
 let rmProgreso = 0;
 let rmJugando = false;
 let rmVelocidad = 1;
+let rmSeguir = true;
+let rmZoomProgramatico = false;
 let rmFrame = null;
 let rmUltimoTs = 0;
 let rmRuta = null;
@@ -93,6 +95,15 @@ function montarMapaRuta(pts) {
     scrollWheelZoom: true,
     doubleClickZoom: true
   });
+
+  /* Durante el vuelo se puede arrastrar, acercar y mirar alrededor: al hacerlo
+     se pausa el seguimiento automático y el trazo sigue avanzando. */
+  rmMap.on("dragstart", () => pausarSeguimientoRuta());
+  rmMap.on("zoomstart", () => {
+    if (!rmZoomProgramatico) pausarSeguimientoRuta();
+  });
+  rmSeguir = true;
+  mostrarBotonSeguirRuta(false);
 
   const bounds = L.latLngBounds(pts.map((p) => [p.lat, p.lon]));
   rmMap.fitBounds(bounds, { padding: [40, 52], maxZoom: 16 });
@@ -236,6 +247,26 @@ function enCuadroRuta(pos) {
   }
 }
 
+function pausarSeguimientoRuta() {
+  if (!rmJugando || !rmSeguir) return;
+  rmSeguir = false;
+  mostrarBotonSeguirRuta(true);
+}
+
+function mostrarBotonSeguirRuta(ver) {
+  const b = $("rm-seguir");
+  if (b) b.style.display = ver ? "flex" : "none";
+  callIcons();
+}
+
+function seguirRuta() {
+  if (!rmMap) return;
+  rmSeguir = true;
+  mostrarBotonSeguirRuta(false);
+  const pos = puntoEnRuta(rmProgreso);
+  if (pos) rmMap.setView([pos.lat, pos.lon], Math.max(rmMap.getZoom(), 15), { animate: true });
+}
+
 function pasoVueloRuta(ts) {
   if (!rmJugando || !rmMap) return;
   if (!rmUltimoTs) rmUltimoTs = ts;
@@ -251,7 +282,7 @@ function pasoVueloRuta(ts) {
   }
   actualizarProgresoRuta();
   const pos = puntoEnRuta(rmProgreso);
-  if (pos && !enCuadroRuta(pos)) rmMap.panTo([pos.lat, pos.lon], { animate: false });
+  if (pos && rmSeguir && !enCuadroRuta(pos)) rmMap.panTo([pos.lat, pos.lon], { animate: false });
   rmFrame = requestAnimationFrame(pasoVueloRuta);
 }
 
@@ -266,8 +297,14 @@ function toggleVueloRuta() {
   }
   if (rmProgreso >= 1) rmProgreso = 0;
   rmJugando = true;
+  rmSeguir = true;
+  mostrarBotonSeguirRuta(false);
   rmUltimoTs = 0;
-  if (rmMap.getZoom() < 15) rmMap.setZoom(15);
+  if (rmMap.getZoom() < 15) {
+    rmZoomProgramatico = true;
+    rmMap.setZoom(15);
+    setTimeout(() => { rmZoomProgramatico = false; }, 400);
+  }
   actualizarBotonVuelo();
   rmFrame = requestAnimationFrame(pasoVueloRuta);
 }
@@ -279,11 +316,15 @@ function reiniciarVueloRuta() {
   rmFrame = null;
   rmProgreso = 0;
   rmUltimoTs = 0;
+  rmSeguir = true;
+  mostrarBotonSeguirRuta(false);
   actualizarProgresoRuta();
   actualizarBotonVuelo();
   if (rmPts.length) {
     const bounds = L.latLngBounds(rmPts.map((p) => [p.lat, p.lon]));
+    rmZoomProgramatico = true;
     rmMap.fitBounds(bounds, { padding: [40, 52], maxZoom: 16 });
+    setTimeout(() => { rmZoomProgramatico = false; }, 400);
   }
 }
 

@@ -1,4 +1,4 @@
-plugins {
+﻿plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("com.google.gms.google-services")
@@ -12,8 +12,8 @@ android {
         applicationId = "com.trailgrip.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 12
-        versionName = "0.1-dev b12"
+        versionCode = 13
+        versionName = "0.1-dev b13"
     }
 
     buildTypes {
@@ -66,5 +66,6 @@ dependencies {
     implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.0")
 }
+
 
 

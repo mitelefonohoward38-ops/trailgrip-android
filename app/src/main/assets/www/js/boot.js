@@ -177,6 +177,11 @@ function boot() {
       closeRoute();
       return true;
     }
+    const mapFs = $("map-fs");
+    if (mapFs && !mapFs.classList.contains("hidden")) {
+      toggleMapFull();
+      return true;
+    }
     if (currentScreen !== "home") {
       switchTab("home");
       return true;

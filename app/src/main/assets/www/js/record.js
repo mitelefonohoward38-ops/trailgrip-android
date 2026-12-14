@@ -674,6 +674,7 @@ function resetRecording() {
   rec.minAlt = null;
   rec.profile = [];
   rec.accuracy = null;
+  detener3DEnVivo();
   destroyLiveMap();
   syncRecordUI();
 }
@@ -719,6 +720,11 @@ function syncRecordUI() {
 }
 
 function centrarMapa() {
+  if (r3Activo()) {
+    seguirEn3D();
+    return;
+  }
+  liveMapSeguir = true;
   if (!liveMap) return;
   if (!rec.points.length) {
     showToast("Esperando la primera señal GPS...");
@@ -746,6 +752,7 @@ function toggleMapFull() {
     el.classList.add("h-full");
     overlay.classList.remove("hidden");
   } else {
+    detener3DEnVivo();
     const shell = $("map-shell");
     shell.insertBefore(el, shell.firstChild);
     el.classList.add("h-72");
@@ -809,6 +816,7 @@ function renderLiveProfile() {
    cambiar solo cuando entres o salgas de una zona descargada. */
 let tipoMapaActual = null;
 let liveMapCentrado = false;
+let liveMapSeguir = true;
 
 /* Última posición conocida: permite abrir el mapa offline correcto al empezar
    a grabar, antes de que llegue el primer fix del GPS. */
@@ -946,8 +954,15 @@ function ensureLiveMap() {
     }).setView(vista, ultimaPosicion ? 15 : 14);
 
     liveMapCentrado = false;
+    liveMapSeguir = true;
     tipoMapaActual = null;
     verificarFuenteMapa();
+
+    /* Si el usuario arrastra el mapa, se deja de recentrar solo; el botón
+       "Centrar en mi ubicación" vuelve a activar el seguimiento. */
+    liveMap.on("dragstart", () => {
+      liveMapSeguir = false;
+    });
 
     liveMapLine = L.polyline([], {
       color: "#C6F24E",
@@ -976,6 +991,7 @@ function ensureLiveMap() {
 function centerMap(point, zoom) {
   ensureLiveMap();
   if (!liveMap) return;
+  liveMapSeguir = true;
   liveMap.setView([point.lat, point.lon], zoom || 15);
   if (liveMapMarker && !liveMap.hasLayer(liveMapMarker)) liveMapMarker.addTo(liveMap);
   liveMapMarker.setLatLng([point.lat, point.lon]);
@@ -1017,9 +1033,10 @@ function updateMap(point) {
     /* Con el primer punto fiable, centrar de cerca para ver calles y senderos. */
     liveMap.setView([point.lat, point.lon], Math.max(liveMap.getZoom(), 15), { animate: false });
     liveMapCentrado = true;
-  } else if (!seguirPunto(point)) {
+  } else if (liveMapSeguir && !seguirPunto(point)) {
     liveMap.panTo([point.lat, point.lon], { animate: false });
   }
+  actualizar3DEnVivo(point);
 }
 
 function destroyLiveMap() {

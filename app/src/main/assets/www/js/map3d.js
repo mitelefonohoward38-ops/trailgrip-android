@@ -13,6 +13,7 @@ let m3Zona = null;
 let m3PinVuelo = null;
 let m3Protocolo = false;
 let m3UltimoTrazo = 0;
+let m3Seguir = true;
 
 const M3_DURACION = 26; // segundos de vuelo a 1x
 const DEM_MAXZOOM = { avila: 12, merida: 11, pittier: 11, margarita: 11, roraima: 11 };
@@ -220,9 +221,11 @@ function montarMapa3D() {
   }
   m3Prog = 0;
   m3Jugando = false;
+  m3Seguir = true;
   m3Vel = 1;
   m3UltimoTs = 0;
   m3PinVuelo = null;
+  mostrarBotonSeguir3D(false);
 
   const medio = m3Pts[Math.floor(m3Pts.length / 2)];
   m3Zona = zoneForCoords(medio.lat, medio.lon);
@@ -247,6 +250,14 @@ function montarMapa3D() {
   }
 
   m3Map.on("error", () => {});
+
+  /* Un gesto real del usuario (arrastrar, pellizcar, girar) pausa la cámara;
+     con "Seguir" se retoma. Los cambios programáticos no traen originalEvent. */
+  ["dragstart", "zoomstart", "rotatestart", "pitchstart"].forEach((ev) => {
+    m3Map.on(ev, (e) => {
+      if (e && e.originalEvent) pausarSeguimiento3D();
+    });
+  });
 
   m3Map.on("load", () => {
     if (!m3Map) return;
@@ -414,7 +425,7 @@ function pasoVuelo3D(ts) {
   }
   actualizarProgreso3D();
   const pos = punto3D(m3Prog);
-  if (pos) {
+  if (pos && m3Seguir) {
     m3Map.jumpTo({
       center: [pos.lon, pos.lat],
       zoom: 13.9,
@@ -423,6 +434,34 @@ function pasoVuelo3D(ts) {
     });
   }
   m3Frame = requestAnimationFrame(pasoVuelo3D);
+}
+
+function pausarSeguimiento3D() {
+  if (!m3Jugando || !m3Seguir) return;
+  m3Seguir = false;
+  mostrarBotonSeguir3D(true);
+}
+
+function mostrarBotonSeguir3D(ver) {
+  const b = $("m3d-seguir");
+  if (b) b.style.display = ver ? "flex" : "none";
+  callIcons();
+}
+
+function seguir3D() {
+  if (!m3Map) return;
+  m3Seguir = true;
+  mostrarBotonSeguir3D(false);
+  const pos = punto3D(m3Prog);
+  if (pos) {
+    m3Map.easeTo({
+      center: [pos.lon, pos.lat],
+      zoom: Math.max(m3Map.getZoom(), 13.4),
+      pitch: 58,
+      bearing: m3Map.getBearing(),
+      duration: 600
+    });
+  }
 }
 
 function toggleVuelo3D() {
@@ -439,6 +478,8 @@ function toggleVuelo3D() {
     actualizarTrazo3D(true);
   }
   m3Jugando = true;
+  m3Seguir = true;
+  mostrarBotonSeguir3D(false);
   m3UltimoTs = 0;
   actualizarBoton3D();
   m3Frame = requestAnimationFrame(pasoVuelo3D);
@@ -451,6 +492,8 @@ function reiniciar3D() {
   m3Frame = null;
   m3Prog = 0;
   m3UltimoTs = 0;
+  m3Seguir = true;
+  mostrarBotonSeguir3D(false);
   actualizarProgreso3D();
   actualizarTrazo3D(true);
   actualizarBoton3D();
@@ -485,6 +528,8 @@ function closeMap3D() {
   m3Jugando = false;
   if (m3Frame) cancelAnimationFrame(m3Frame);
   m3Frame = null;
+  m3Seguir = true;
+  mostrarBotonSeguir3D(false);
   destruirMapa3D();
   $("map3d-fs").classList.add("hidden");
 }

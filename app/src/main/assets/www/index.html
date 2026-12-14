@@ -316,6 +316,10 @@
                         class="absolute top-2.5 right-14 w-9 h-9 rounded-xl glass border border-white/15 flex items-center justify-center text-white/85 active:scale-95 transition z-[1300]">
                         <i data-lucide="locate-fixed" class="w-4 h-4"></i>
                     </button>
+                    <button onclick="abrirMapa3D()" aria-label="Ver la grabación en 3D"
+                        class="absolute top-2.5 right-[5.5rem] h-9 px-2 rounded-xl glass border border-lime/40 flex items-center justify-center text-lime text-[10px] font-black active:scale-95 transition z-[1300]">
+                        3D
+                    </button>
                     <button onclick="toggleMapFull()" aria-label="Pantalla completa"
                         class="absolute top-2.5 right-2.5 w-9 h-9 rounded-xl glass border border-white/15 flex items-center justify-center text-white/85 active:scale-95 transition z-[1300]">
                         <i data-lucide="maximize-2" class="w-4 h-4"></i>
@@ -519,20 +523,25 @@
     <!-- Mapa a pantalla completa -->
     <div id="map-fs" class="hidden fixed inset-0 z-[1500] bg-forest-base">
         <div id="map-fs-holder" class="absolute inset-0"></div>
+        <div id="live3d" class="absolute inset-0 hidden"></div>
         <button onclick="toggleMapFull()" aria-label="Salir de pantalla completa"
             class="absolute top-3 right-3 w-10 h-10 rounded-xl glass border border-white/15 flex items-center justify-center text-white active:scale-95 transition z-[1300]">
             <i data-lucide="minimize-2" class="w-5 h-5"></i>
+        </button>
+        <button onclick="alternar3DEnVivo()" id="fs-3d" aria-label="Alternar vista 3D"
+            class="absolute top-3 right-16 z-[1300] h-10 px-3 rounded-xl glass border border-lime/40 text-lime text-[11px] font-black active:scale-95 transition">
+            3D
         </button>
         <button onclick="centrarMapa()" aria-label="Centrar en mi ubicación"
             class="absolute bottom-16 right-3 w-11 h-11 rounded-full glass border border-white/20 flex items-center justify-center text-white active:scale-95 transition z-[1300] shadow-lg">
             <i data-lucide="locate-fixed" class="w-5 h-5"></i>
         </button>
-        <div class="absolute top-3 left-3 z-10 flex gap-2">
+        <div class="absolute top-3 left-3 z-[1300] flex gap-2">
             <span class="text-[11px] font-extrabold bg-forest-base/90 border border-forest-border text-lime px-3 py-2 rounded-xl num" id="fs-dist">--</span>
             <span class="text-[11px] font-extrabold bg-forest-base/90 border border-forest-border text-gray-300 px-3 py-2 rounded-xl num" id="fs-clock">--</span>
         </div>
-        <p class="absolute bottom-3 inset-x-3 z-10 text-center text-[10px] text-gray-400 bg-forest-base/90 border border-forest-border rounded-xl py-2 px-3">
-            La grabación sigue aunque salgas de esta pantalla. <button onclick="toggleMapFull()" class="text-lime font-bold">Volver</button>
+        <p class="absolute bottom-3 inset-x-3 z-[1300] text-center text-[10px] text-gray-400 bg-forest-base/90 border border-forest-border rounded-xl py-2 px-3">
+            <span id="fs-nota">La grabación sigue aunque salgas de esta pantalla.</span> <button onclick="toggleMapFull()" class="text-lime font-bold">Volver</button>
         </p>
     </div>
     <!-- Explorador de ruta: vista previa y vuelo por el trazo -->
@@ -559,6 +568,9 @@
                     <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
                 </button>
                 <button onclick="cambiarVelocidadRuta()" id="rm-vel" class="h-10 px-3 rounded-full glass border border-white/15 text-white text-[11px] font-extrabold num" aria-label="Cambiar velocidad del vuelo">1x</button>
+                <button onclick="seguirRuta()" id="rm-seguir" style="display:none" class="h-10 px-3 rounded-full glass border border-lime/40 text-lime text-[11px] font-extrabold items-center gap-1" aria-label="Volver a seguir el trazo">
+                    <i data-lucide="locate-fixed" class="w-3.5 h-3.5"></i> Seguir
+                </button>
                 <button onclick="openRoute3D()" id="rm-3d" class="hidden h-10 px-3 rounded-full bg-forest-card border border-lime/40 text-lime text-[11px] font-black" aria-label="Ver la ruta en 3D">3D</button>
                 <span id="rm-pct" class="ml-auto text-[11px] font-extrabold text-lime num">0%</span>
             </div>
@@ -590,6 +602,9 @@
                     <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
                 </button>
                 <button onclick="cambiarVel3D()" id="m3d-vel" class="h-10 px-3 rounded-full glass border border-white/15 text-white text-[11px] font-extrabold num" aria-label="Cambiar velocidad del vuelo 3D">1x</button>
+                <button onclick="seguir3D()" id="m3d-seguir" style="display:none" class="h-10 px-3 rounded-full glass border border-lime/40 text-lime text-[11px] font-extrabold items-center gap-1" aria-label="Volver a seguir el vuelo 3D">
+                    <i data-lucide="locate-fixed" class="w-3.5 h-3.5"></i> Seguir
+                </button>
                 <span id="m3d-pct" class="ml-auto text-[11px] font-extrabold text-lime num">0%</span>
             </div>
             <p id="m3d-nota" class="text-[10px] text-gray-400 text-center leading-snug"></p>
@@ -681,6 +696,7 @@
     <script src="js/record.js"></script>
     <script src="js/explore.js"></script>
     <script src="js/map3d.js"></script>
+    <script src="js/record3d.js"></script>
     <script src="js/native.js"></script>
     <script src="js/boot.js"></script>
 </body>

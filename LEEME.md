@@ -1,8 +1,8 @@
-# TrailGrip
+﻿# TrailGrip
 
 App de senderismo para Android (WebView + GPS) enfocada en lo que otras apps
 cobran: rutas ilimitadas, grabación GPS sin conexión, diario y estadísticas.
-Versión en desarrollo: **0.1-dev b12** (APK instalable).
+Versión en desarrollo: **0.1-dev b13** (APK instalable).
 
 Repositorio: https://github.com/mitelefonohoward38-ops/trailgrip-android (privado)
 
@@ -135,7 +135,9 @@ service cloud.firestore {
   animado**: play/pausa, reinicio y velocidad 1x/2x/4x. El trazo **se va
   dibujando** con el vuelo (el resto queda tenue) y los controles van en
   `z-[1400]`, por encima de los paneles de Leaflet (antes el mapa los tapaba y
-  no se podía ni pulsar el botón 3D). Las rutas del catálogo aún no tienen
+  no se podía ni pulsar el botón 3D). Si arrastras o acercas el mapa el vuelo
+  sigue avanzando pero la cámara deja de seguirte; el botón **Seguir** la
+  vuelve a enganchar al trazo. Las rutas del catálogo aún no tienen
   trazo, así que no muestran el botón.
 - El `destroyLiveMap` limpia la marca `_leaflet_id` del contenedor: si el
   `remove()` de Leaflet falla a media animación, el próximo mapa se crea igual
@@ -166,6 +168,15 @@ service cloud.firestore {
 - Limitaciones: sin etiquetas de nombres (no hay glifos offline), sin edificios
   3D, y fuera de las 5 zonas el fondo es online sin terreno. El motor 3D añade
   ~850 KB al APK (b11: ~54 MB).
+- **3D en vivo (desde b13)**: el mapa a pantalla completa de la grabación tiene
+  un botón **3D** (también en el minimapa de la pantalla Grabar) que monta
+  MapLibre con el relieve de la zona y va dibujando el trazo conforme llega el
+  GPS; la cámara sigue al excursionista (zoom 14,2, pitch 60, rumbo según el
+  último tramo). Arrastrar o hacer pellizco pausa el seguimiento (el trazo
+  sigue creciendo); el botón "Centrar en mi ubicación" lo retoma. El botón pasa
+  a **2D** para volver a Leaflet sin perder la grabación. Un gesto real del
+  usuario pausa la cámara; los cambios programáticos no (se filtran por
+  `originalEvent`).
 
 ## Compartir rutas (V3)
 
@@ -197,5 +208,6 @@ service cloud.firestore {
    cerrar sesión y comprobar que vuelve a pedir cuenta.
 8. Navegación por trazo (avisar desvío) y exportar el vuelo de la ruta como
    video. La vista 3D ya está en b10 como experimental.
+
 
 
