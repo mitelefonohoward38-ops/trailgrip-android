@@ -191,6 +191,7 @@ function boot() {
 
   switchTab("home");
   callIcons();
+  pintarPillsBase();
 
   if (ANDROID) {
     const ayuda = $("battery-help");

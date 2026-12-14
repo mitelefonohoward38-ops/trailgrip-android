@@ -100,14 +100,16 @@ function r3PintarTrazo(forzar) {
   } catch (e) {}
 }
 
-function montar3DEnVivo() {
+function montar3DEnVivo(ptsGuardados) {
   if (r3Map) return;
   if (!r3Disponible()) {
     showToast("La vista 3D no está disponible en esta versión.");
     return;
   }
   registrarProtocolo3D();
-  r3Pts = (rec.points || []).filter((p) => p && isFinite(p.lat) && isFinite(p.lon));
+  r3Pts = ptsGuardados
+    ? ptsGuardados.slice()
+    : (rec.points || []).filter((p) => p && isFinite(p.lat) && isFinite(p.lon));
   const ultimo = r3Pts.length ? r3Pts[r3Pts.length - 1] : ultimaPosicion;
   if (!ultimo) {
     showToast("Esperando la primera señal GPS para el 3D.");
@@ -255,4 +257,19 @@ function seguirEn3D() {
       essential: true
     });
   } catch (e) {}
+}
+
+/* Reconstruye el 3D en vivo con la base elegida (Mapa/Satélite/Relieve),
+   conservando el trazo ya grabado. */
+function r3Reestilar() {
+  if (!r3Activo()) return;
+  const pts = r3Pts.slice();
+  if (r3Map) {
+    try { r3Map.remove(); } catch (e) {}
+    r3Map = null;
+    r3Pin = null;
+  }
+  montar3DEnVivo(pts);
+  r3PintarTrazo(true);
+  r3PintarPin();
 }

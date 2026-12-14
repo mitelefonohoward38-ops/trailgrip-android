@@ -2,7 +2,7 @@
 
 App de senderismo para Android (WebView + GPS) enfocada en lo que otras apps
 cobran: rutas ilimitadas, grabación GPS sin conexión, diario y estadísticas.
-Versión en desarrollo: **0.1-dev b13** (APK instalable).
+Versión en desarrollo: **0.1-dev b14** (APK instalable).
 
 Repositorio: https://github.com/mitelefonohoward38-ops/trailgrip-android (privado)
 
@@ -151,6 +151,21 @@ service cloud.firestore {
   en cada punto reinicia el render de los tiles.
 - Más zonas a futuro: descarga por `AndroidBridge.downloadMapZone` desde
   Firebase Hosting (`https://trailgrip-cfe90.web.app/maps/*.pmtiles`).
+
+## Selector de base: Mapa / Satélite / Relieve (desde b14)
+
+- Tres modos con botones fijos arriba-centro en el mapa en vivo, el explorador
+  de ruta y la vista 3D. La elección se guarda en `trailgrip_basemap`
+  (localStorage) y reaplica a cualquier mapa abierto.
+- **Mapa**: topográfico offline (PMTiles) si hay zona, si no OpenTopoMap.
+- **Satélite**: Esri World Imagery en línea (atribución Esri/Maxar). Aviso de
+  que necesita conexión. En 3D la imagen se pega sobre el relieve.
+- **Relieve**: teselas con tinte de altitud + sombreado (hillshade cocido) que
+  genera `tools/make-tint.py` en `assets/relief` (~4 MB, offline). En 3D no se
+  añade el hillshade de MapLibre (las teselas ya traen el sombreado) para
+  evitar artefactos. Si no hay zona descargada, respalda con OpenTopoMap y
+  avisa.
+- Pendiente: satélite offline por zona (Sentinel-2, ~15–40 MB por zona).
 
 ## Vista 3D experimental (desde b10)
 

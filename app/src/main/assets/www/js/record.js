@@ -888,11 +888,19 @@ function capaOffline(offline) {
   }
 }
 
-function pintarNota(offline) {
+function pintarNota(zona, prefijo) {
   const note = $("map-offline-note");
   if (!note) return;
-  if (offline) {
-    note.innerHTML = '<i data-lucide="map" class="w-3.5 h-3.5 shrink-0"></i> <span>Mapa offline: ' + escapeHtml(offline.zona.name) + '</span>';
+  if (zona) {
+    note.innerHTML =
+      '<i data-lucide="map" class="w-3.5 h-3.5 shrink-0"></i> <span>' +
+      (prefijo || "Mapa offline: ") +
+      escapeHtml(zona.name) +
+      "</span>";
+    note.classList.remove("hidden");
+  } else if (basemapActual() === "satelite") {
+    note.innerHTML =
+      '<i data-lucide="satellite" class="w-3.5 h-3.5 shrink-0"></i> <span>Satélite en línea (Esri): necesita conexión.</span>';
     note.classList.remove("hidden");
   } else {
     note.classList.add("hidden");
@@ -902,28 +910,45 @@ function pintarNota(offline) {
 
 function verificarFuenteMapa() {
   if (!liveMap) return;
-  const deseado = mapaOfflineDisponible();
-  const nuevoTipo = deseado ? "offline" : "topo";
+  const modo = basemapActual();
+  const offline = mapaOfflineDisponible();
+  let nuevoTipo;
+  let capa;
+  let notaZona = null;
+  let notaPrefijo = "Mapa offline: ";
+
+  if (modo === "satelite") {
+    nuevoTipo = "satelite";
+    capa = capaSatelite();
+  } else if (modo === "relieve" && offline) {
+    nuevoTipo = "relieve";
+    capa = capaRelieve(offline.zona);
+    notaZona = offline.zona;
+    notaPrefijo = "Relieve offline: ";
+  } else {
+    nuevoTipo = offline ? "offline" : "topo";
+    capa = offline ? capaOffline(offline) : capaTopo();
+    notaZona = offline ? offline.zona : null;
+  }
+
   if (nuevoTipo === tipoMapaActual) {
-    if (deseado) pintarNota(deseado);
+    if (notaZona || modo === "satelite") pintarNota(notaZona, notaPrefijo);
     return;
   }
   if (liveMapTiles) {
     try { liveMap.removeLayer(liveMapTiles); } catch (e) {}
     liveMapTiles = null;
   }
-  let capa = deseado ? capaOffline(deseado) : null;
-  if (!capa) capa = capaTopo();
   liveMapTiles = capa;
   capa.addTo(liveMap);
   tipoMapaActual = nuevoTipo;
   mapTileErrors = 0;
-  pintarNota(deseado);
+  pintarNota(notaZona, notaPrefijo);
 
   /* El primer render de los tiles vectoriales a veces se queda colgado en el
      teléfono hasta que algo lo empuja (un zoom, un pellizco). Aquí el empujón
      es automático: re-render forzado a los 0,7 s y 2,2 s. */
-  if (deseado) {
+  if (nuevoTipo === "offline") {
     setTimeout(() => {
       if (liveMapTiles && liveMapTiles.rerenderTiles) {
         try { liveMapTiles.rerenderTiles(); } catch (e) {}

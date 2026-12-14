@@ -43,12 +43,42 @@ function registrarProtocolo3D() {
 }
 
 function estilo3D(zona) {
+  const modo = basemapActual();
   const sources = {};
   const layers = [
     { id: "fondo", type: "background", paint: { "background-color": "#0b1a13" } }
   ];
 
-  if (zona) {
+  if (zona && modo === "satelite") {
+    sources.base = {
+      type: "raster",
+      tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+      tileSize: 256,
+      maxzoom: 19,
+      attribution: "Im&aacute;genes &copy; Esri, Maxar, Earthstar Geographics"
+    };
+    layers.push({
+      id: "base-raster",
+      type: "raster",
+      source: "base",
+      paint: { "raster-opacity": 0.96 }
+    });
+  } else if (zona && modo === "relieve") {
+    sources.base = {
+      type: "raster",
+      tiles: [reliefUrl(zona.id) + "/{z}/{x}/{y}.jpg"],
+      tileSize: 256,
+      minzoom: 10,
+      maxzoom: RELIEF_MAXZOOM[zona.id] || 11,
+      attribution: "Relieve offline &copy; TrailGrip · OpenStreetMap"
+    };
+    layers.push({
+      id: "base-raster",
+      type: "raster",
+      source: "base",
+      paint: { "raster-opacity": 1 }
+    });
+  } else if (zona) {
     sources.base = {
       type: "vector",
       url: "pmtiles://" + zoneUrl(zona.id),
@@ -76,8 +106,7 @@ function estilo3D(zona) {
         paint: {
           "raster-opacity": ["interpolate", ["linear"], ["zoom"], 11, 0.95, 13, 0.9, 15, 0.62]
         }
-      },
-      {
+      },      {
         id: "agua",
         type: "fill",
         source: "base",
@@ -136,10 +165,16 @@ function estilo3D(zona) {
   } else {
     sources.base = {
       type: "raster",
-      tiles: ["https://a.tile.opentopomap.org/{z}/{x}/{y}.png"],
+      tiles:
+        basemapActual() === "satelite"
+          ? ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"]
+          : ["https://a.tile.opentopomap.org/{z}/{x}/{y}.png"],
       tileSize: 256,
       maxzoom: 17,
-      attribution: "&copy; OpenStreetMap · OpenTopoMap"
+      attribution:
+        basemapActual() === "satelite"
+          ? "Im&aacute;genes &copy; Esri, Maxar, Earthstar Geographics"
+          : "&copy; OpenStreetMap · OpenTopoMap"
     };
     layers.push({
       id: "base-raster",
@@ -158,16 +193,20 @@ function estilo3D(zona) {
       minzoom: 10,
       maxzoom: DEM_MAXZOOM[zona.id] || 11
     };
-    layers.push({
-      id: "relieve",
-      type: "hillshade",
-      source: "dem",
-      paint: {
-        "hillshade-exaggeration": 0.45,
-        "hillshade-shadow-color": "#050a08",
-        "hillshade-highlight-color": "#b7c4a6"
-      }
-    });
+    /* En modo relieve las teselas ya traen el sombreado cocido; añadir el
+       hillshade encima duplica el efecto y genera artefactos. */
+    if (modo !== "relieve") {
+      layers.push({
+        id: "relieve",
+        type: "hillshade",
+        source: "dem",
+        paint: {
+          "hillshade-exaggeration": 0.45,
+          "hillshade-shadow-color": "#050a08",
+          "hillshade-highlight-color": "#b7c4a6"
+        }
+      });
+    }
   }
 
   const estilo = { version: 8, sources, layers };
@@ -532,4 +571,22 @@ function closeMap3D() {
   mostrarBotonSeguir3D(false);
   destruirMapa3D();
   $("map3d-fs").classList.add("hidden");
+}
+
+/* Reconstruye el mapa 3D con la base elegida (Mapa/Satélite/Relieve),
+   conservando el progreso del vuelo. */
+function reestilar3D() {
+  if (!m3Map) return;
+  const prog = m3Prog;
+  const jugando = m3Jugando;
+  const vel = m3Vel;
+  m3Jugando = false;
+  if (m3Frame) cancelAnimationFrame(m3Frame);
+  m3Frame = null;
+  montarMapa3D();
+  m3Prog = prog;
+  m3Vel = vel;
+  actualizarProgreso3D();
+  actualizarTrazo3D(true);
+  if (jugando) toggleVuelo3D();
 }

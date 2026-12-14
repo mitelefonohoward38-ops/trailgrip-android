@@ -4,6 +4,7 @@ let rmMap = null;
 let rmTiles = null;
 let rmLine = null;
 let rmAvance = null;
+let rmCasco = null;
 let rmFly = null;
 let rmPts = [];
 let rmAcum = [];
@@ -37,29 +38,7 @@ function openRouteMap(id) {
 }
 
 function capaBaseRuta(pts) {
-  const medio = pts[Math.floor(pts.length / 2)];
-  let zona = zoneForCoords(medio.lat, medio.lon);
-  if (!zona && ultimaPosicion) zona = zoneForCoords(ultimaPosicion.lat, ultimaPosicion.lon);
-  if (zona && typeof protomapsL !== "undefined") {
-    try {
-      return {
-        layer: protomapsL.leafletLayer({
-          url: zoneUrl(zona.id),
-          flavor: "grayscale",
-          maxDataZoom: 15,
-          attribution: "&copy; OpenStreetMap · Mapa offline"
-        }),
-        offline: zona
-      };
-    } catch (e) {}
-  }
-  return {
-    layer: L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
-      maxZoom: 17,
-      attribution: "&copy; OpenStreetMap · OpenTopoMap"
-    }),
-    offline: null
-  };
+  return capaBase2D(pts);
 }
 
 function pinRuta(color, tamano) {
@@ -112,16 +91,20 @@ function montarMapaRuta(pts) {
   rmTiles = base.layer;
   rmTiles.addTo(rmMap);
   const nota = $("rm-nota");
-  if (nota) {
-    nota.textContent = base.offline
-      ? "Mapa offline: " + base.offline.name
-      : "Mapa online (necesita conexión). El trazo siempre se ve.";
-  }
+  if (nota) nota.textContent = base.nota;
 
   rmLine = L.polyline(pts.map((p) => [p.lat, p.lon]), {
     color: "#7C9A6E",
     weight: 3,
     opacity: 0.45,
+    lineJoin: "round",
+    lineCap: "round"
+  }).addTo(rmMap);
+
+  rmCasco = L.polyline(tramoHasta(0), {
+    color: "#07110C",
+    weight: 8,
+    opacity: 0.5,
     lineJoin: "round",
     lineCap: "round"
   }).addTo(rmMap);
@@ -213,6 +196,7 @@ function tramoHasta(p) {
 function actualizarProgresoRuta() {
   const pos = puntoEnRuta(rmProgreso);
   if (rmFly && pos) rmFly.setLatLng([pos.lat, pos.lon]);
+  if (rmCasco) rmCasco.setLatLngs(tramoHasta(rmProgreso));
   if (rmAvance) rmAvance.setLatLngs(tramoHasta(rmProgreso));
   const pct = Math.round(rmProgreso * 100);
   const barra = $("rm-barra");
@@ -343,6 +327,7 @@ function destruirMapaRuta() {
   rmTiles = null;
   rmLine = null;
   rmAvance = null;
+  rmCasco = null;
   rmFly = null;
   const el = $("route-map");
   if (el && el._leaflet_id !== undefined) delete el._leaflet_id;
