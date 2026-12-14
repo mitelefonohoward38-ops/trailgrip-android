@@ -147,6 +147,23 @@ service cloud.firestore {
 - Más zonas a futuro: descarga por `AndroidBridge.downloadMapZone` desde
   Firebase Hosting (`https://trailgrip-cfe90.web.app/maps/*.pmtiles`).
 
+## Vista 3D experimental (b10)
+
+- Botón **3D** en el explorador de ruta (solo rutas con trazo). Abre
+  **MapLibre GL 4.7.1** (`vendor/maplibre-gl.js` + `vendor/pmtiles.js`) con el
+  PMTiles de la zona, **relieve real** (`raster-dem` Terrarium), **tintes de
+  altitud** y vuelo con cámara inclinada (pitch 55–62°, giro suave).
+- **Relieve offline**: `tools/make-dem.py` descarga tiles Terrarium z10–11
+  (z12 solo El Ávila) a `app/src/main/assets/dem/<zona>/...` (~18 MB) y los sirve
+  el `WebViewAssetLoader` en `/assets/dem/...`. No necesita internet.
+- **Tintes hipsométricos**: `tools/make-tint.py` convierte esos mismos tiles en
+  JPEG coloreados por altitud (`assets/tint`, solo 1 MB: verde abajo, ocre y
+  piedra arriba) que se pintan como capa raster bajo el relieve. Así la montaña
+  se lee de un vistazo, no solo por sombras.
+- Limitaciones: sin etiquetas de nombres (no hay glifos offline), sin edificios
+  3D, y fuera de las 5 zonas el fondo es online sin terreno. El motor 3D añade
+  ~850 KB al APK (b10: ~55 MB).
+
 ## Compartir rutas (V3)
 
 - **Código de ruta**: cada ruta tiene un código (`TRL-XXX`...). En Compartir,
@@ -175,5 +192,5 @@ service cloud.firestore {
 6. ✔ Compartir rutas por código en la nube (V3, b7).
 7. Probar la puerta de acceso b8: entrar, cerrar la app, abrirla sin conexión,
    cerrar sesión y comprobar que vuelve a pedir cuenta.
-8. Navegación por trazo (avisar desvío), vista 3D real (MapLibre + DEM
-   offline) y exportar el vuelo de la ruta como video.
+8. Navegación por trazo (avisar desvío) y exportar el vuelo de la ruta como
+   video. La vista 3D ya está en b10 como experimental.
