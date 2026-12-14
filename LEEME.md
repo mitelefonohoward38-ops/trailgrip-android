@@ -2,7 +2,7 @@
 
 App de senderismo para Android (WebView + GPS) enfocada en lo que otras apps
 cobran: rutas ilimitadas, grabación GPS sin conexión, diario y estadísticas.
-Versión en desarrollo: **0.1-dev b18** (APK instalable).
+Versión en desarrollo: **0.1-dev b19** (APK instalable).
 
 Repositorio: https://github.com/mitelefonohoward38-ops/trailgrip-android (privado)
 
@@ -196,6 +196,20 @@ service cloud.firestore {
   interactuó antes; no se resetea la vista del usuario.
 - **Trazo más visible (b17/b18)**: en el explorador 2D la ruta completa pasa de
   3 px al 45 % a 5 px al 80 % (el tramo volado sigue en lima con borde oscuro).
+- **Política del catálogo (b19): trazos solo si son verificables.** Nada
+  inventado: un trazo se publica únicamente si proviene de una grabación real
+  o de la geometría de OpenStreetMap dentro del mapa offline (misma licencia
+  ODbL que ya se atribuye). Rutas sin trazo verificado no muestran "Explorar
+  en el mapa"; se llenan con grabaciones de la comunidad.
+- **Sabas Nieves con trazo verificado (b19)**: extraído de OSM ("Sendero:
+  Sabas Nieves") y con altitudes muestreadas del DEM offline (1.303 → 1.772 m,
+  +664 m real; la ficha quedó corregida: 4,0 km, +784 m, 150 min). Ficha y
+  trazo coinciden con el terreno: la vereda dibujada en satélite es la misma
+  línea. La ficha lo avisa: "Trazo de referencia · OpenStreetMap. Verifica en
+  el terreno y con los guardaparques".
+- Herramientas: `tools/extract-trails.py` (extrae senderos OSM de los PMTiles
+  a `tools/trails/*.geojson`, ignorados por git) y `tools/make-catalog-traces.py`
+  (inyecta trazos verificados y corrige las fichas con los datos del terreno).
   En 3D lo mismo (b18): ruta completa en `#B7C9A6` a 4–6 px al 95 %; el tramo
   avanzado crece de 5,5 a 8 px con borde oscuro de 10–14 px al 85 %, según el
   zoom. Se aplica igual al trazo en vivo del 3D de grabación.
