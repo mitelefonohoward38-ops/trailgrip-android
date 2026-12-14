@@ -71,7 +71,9 @@ function estilo3D(zona) {
         id: "tinte",
         type: "raster",
         source: "tinte",
-        paint: { "raster-opacity": 0.92 }
+        paint: {
+          "raster-opacity": ["interpolate", ["linear"], ["zoom"], 11, 0.95, 13, 0.9, 15, 0.62]
+        }
       },
       {
         id: "agua",
@@ -357,7 +359,7 @@ function pasoVuelo3D(ts) {
   if (pos) {
     m3Map.jumpTo({
       center: [pos.lon, pos.lat],
-      zoom: 14.6,
+      zoom: 13.9,
       pitch: 58,
       bearing: -18 + m3Prog * 36
     });
