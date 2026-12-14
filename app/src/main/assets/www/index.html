@@ -16,6 +16,28 @@
         #live3d .maplibregl-ctrl-attrib { font-size: 9px; background: rgba(7, 17, 12, .55); }
         #map3d .maplibregl-ctrl-attrib a { color: #9CA3AF; }
         #live3d .maplibregl-ctrl-attrib a { color: #9CA3AF; }
+
+        /* Icono de ubicación estilo Google: cono de rumbo + punto luminoso.
+           El cono y el punto rotan por JS según el rumbo del último tramo. */
+        .pin-ubicacion { position: relative; width: 0; height: 0; }
+        .pin-cono {
+            position: absolute; left: 0; top: 0; width: 0; height: 0;
+            border-left: 12px solid transparent; border-right: 12px solid transparent;
+            border-bottom: 32px solid rgba(198, 242, 78, .28);
+            transform-origin: 50% 100%; transform: translate(-50%, -100%) rotate(0deg);
+        }
+        .pin-punto {
+            position: absolute; left: -8px; top: -8px; width: 16px; height: 16px;
+            border-radius: 9999px; background: #C6F24E; border: 3px solid #FFFFFF;
+            box-shadow: 0 0 0 1px rgba(7, 17, 12, .35), 0 0 10px rgba(198, 242, 78, .65);
+        }
+        .pin-flecha {
+            position: absolute; left: 0; top: 0; width: 0; height: 0;
+            border-left: 10px solid transparent; border-right: 10px solid transparent;
+            border-bottom: 26px solid #C6F24E;
+            filter: drop-shadow(0 0 2px rgba(7, 17, 12, .95));
+            transform-origin: 50% 100%; transform: translate(-50%, -100%) rotate(0deg);
+        }
     </style>
 </head>
 <body class="min-h-screen pb-28 md:pb-10">

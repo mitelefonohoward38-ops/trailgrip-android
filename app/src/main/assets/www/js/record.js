@@ -817,6 +817,7 @@ function renderLiveProfile() {
 let tipoMapaActual = null;
 let liveMapCentrado = false;
 let liveMapSeguir = true;
+let rumboReciente = null;
 
 /* Última posición conocida: permite abrir el mapa offline correcto al empezar
    a grabar, antes de que llegue el primer fix del GPS. */
@@ -1020,11 +1021,25 @@ function ensureLiveMap() {
       interactive: false,
       icon: L.divIcon({
         className: "",
-        html: '<span class="leaflet-pulse"></span>',
-        iconSize: [16, 16],
-        iconAnchor: [8, 8]
+        html: '<div class="pin-ubicacion"><div class="pin-cono"></div><div class="pin-punto"></div></div>',
+        iconSize: [0, 0]
       })
     });
+
+    /* Google Maps: el primer toque en el mapa deja de recentrar solo; a los
+       8 s sin tocar nada se reengancha a tu posición. */
+    const cont = liveMap.getContainer();
+    if (!cont.__toquePausa) {
+      cont.__toquePausa = true;
+      cont.addEventListener(
+        "pointerdown",
+        () => {
+          liveMapSeguir = false;
+          armarReengancheGrabando();
+        },
+        { passive: true }
+      );
+    }
 
     setTimeout(() => { if (liveMap) liveMap.invalidateSize(); }, 250);
   } catch (e) {
@@ -1045,6 +1060,20 @@ function centerMap(point, zoom) {
 
 /* Modo seguir: centra solo cuando el punto se acerca al borde del mapa.
    Recentrar en cada punto reinicia el render de los tiles del mapa offline. */
+let reengancheRec = null;
+
+function armarReengancheGrabando() {
+  if (reengancheRec) clearTimeout(reengancheRec);
+  reengancheRec = setTimeout(() => {
+    reengancheRec = null;
+    if (!liveMap || liveMapSeguir) return;
+    if (rec.status !== "recording" && rec.status !== "paused") return;
+    liveMapSeguir = true;
+    const ultimo = rec.points.length ? rec.points[rec.points.length - 1] : ultimaPosicion;
+    if (ultimo) liveMap.panTo([ultimo.lat, ultimo.lon], { animate: true });
+  }, 8000);
+}
+
 function seguirPunto(point) {
   if (!liveMap) return false;
   try {
@@ -1071,6 +1100,17 @@ function updateMap(point) {
   if (liveMapMarker) {
     if (!liveMap.hasLayer(liveMapMarker)) liveMapMarker.addTo(liveMap);
     liveMapMarker.setLatLng([point.lat, point.lon]);
+    /* Cono de rumbo estilo Google: apunta hacia donde vas (últimos puntos). */
+    if (rec.points.length >= 2) {
+      const a = rec.points[rec.points.length - 2];
+      if (haversine(a, point) > 3) rumboReciente = rumboEntre(a, point);
+      const el = liveMapMarker.getElement();
+      const cono = el && el.querySelector(".pin-cono");
+      if (cono && rumboReciente != null) {
+        cono.style.transform =
+          "translate(-50%,-100%) rotate(" + Math.round(rumboReciente) + "deg)";
+      }
+    }
   }
   const primera = rec.points.length <= 1;
   if (primera) {
@@ -1084,6 +1124,7 @@ function updateMap(point) {
 }
 
 function destroyLiveMap() {
+  if (reengancheRec) { clearTimeout(reengancheRec); reengancheRec = null; }
   if (liveMap) {
     try { liveMap.stop(); } catch (e) {}
     try { liveMap.remove(); } catch (e) {}

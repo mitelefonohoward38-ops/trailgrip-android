@@ -16,6 +16,7 @@ let m3UltimoTrazo = 0;
 let m3Seguir = true;
 let m3BrujulaActiva = false;
 let m3BrujulaSensor = null;
+let m3Reenganche = null;
 
 const M3_DURACION = 26; // segundos de vuelo a 1x
 const DEM_MAXZOOM = { avila: 12, merida: 11, pittier: 11, margarita: 11, roraima: 11 };
@@ -464,6 +465,20 @@ function montarMapa3D() {
     });
   });
 
+  /* El primer toque pausa la cámara, aunque sea sin arrastrar. */
+  const cont = m3Map.getContainer();
+  if (!cont.__toquePausa) {
+    cont.__toquePausa = true;
+    cont.addEventListener(
+      "pointerdown",
+      () => {
+        pausarSeguimiento3D();
+        armarReenganche3D();
+      },
+      { passive: true }
+    );
+  }
+
   m3Map.on("load", () => {
     if (!m3Map) return;
     const coords = m3Pts.map((p) => [p.lon, p.lat]);
@@ -645,6 +660,18 @@ function pausarSeguimiento3D() {
   if (!m3Jugando || !m3Seguir) return;
   m3Seguir = false;
   mostrarBotonSeguir3D(true);
+  armarReenganche3D();
+}
+
+/* Reenganche automático a los 8 s sin tocar nada (estilo Google Maps). */
+function armarReenganche3D() {
+  if (m3Reenganche) clearTimeout(m3Reenganche);
+  m3Reenganche = setTimeout(() => {
+    m3Reenganche = null;
+    if (!m3Map || !m3Jugando || m3Seguir) return;
+    m3Seguir = true;
+    mostrarBotonSeguir3D(false);
+  }, 8000);
 }
 
 function mostrarBotonSeguir3D(ver) {
@@ -740,6 +767,7 @@ function closeMap3D() {
   m3Frame = null;
   m3Seguir = true;
   mostrarBotonSeguir3D(false);
+  if (m3Reenganche) { clearTimeout(m3Reenganche); m3Reenganche = null; }
   m3BrujulaActiva = false;
   if (m3BrujulaSensor) m3BrujulaSensor();
   m3BrujulaSensor = null;

@@ -15,6 +15,7 @@ let rmVelocidad = 1;
 let rmSeguir = true;
 let rmZoomProgramatico = false;
 let rmEmpujon = null;
+let rmReenganche = null;
 let rmFrame = null;
 let rmUltimoTs = 0;
 let rmRuta = null;
@@ -113,8 +114,8 @@ function montarMapaRuta(pts) {
 
   rmLine = L.polyline(pts.map((p) => [p.lat, p.lon]), {
     color: "#7C9A6E",
-    weight: 3,
-    opacity: 0.45,
+    weight: 5,
+    opacity: 0.8,
     lineJoin: "round",
     lineCap: "round"
   }).addTo(rmMap);
@@ -139,10 +140,29 @@ function montarMapaRuta(pts) {
   const fin = pts[pts.length - 1];
   L.marker([fin.lat, fin.lon], { icon: pinRuta("#F87171", 14) }).addTo(rmMap);
   rmFly = L.marker([pts[0].lat, pts[0].lon], {
-    icon: pinRuta("#FFFFFF", 16),
+    icon: L.divIcon({
+      className: "",
+      html: '<div class="pin-ubicacion"><div class="pin-flecha"></div></div>',
+      iconSize: [0, 0]
+    }),
     zIndexOffset: 1000,
     interactive: false
   }).addTo(rmMap);
+
+  /* Google Maps: el primer toque en el mapa pausa el seguimiento (aunque sea
+     sin arrastrar) y a los 8 s sin tocar nada se vuelve a enganchar al trazo. */
+  const cont = rmMap.getContainer();
+  if (!cont.__toquePausa) {
+    cont.__toquePausa = true;
+    cont.addEventListener(
+      "pointerdown",
+      () => {
+        pausarSeguimientoRuta();
+        armarReengancheRuta();
+      },
+      { passive: true }
+    );
+  }
 
   const vel = $("rm-vel");
   if (vel) vel.textContent = "1x";
@@ -213,7 +233,18 @@ function tramoHasta(p) {
 
 function actualizarProgresoRuta() {
   const pos = puntoEnRuta(rmProgreso);
-  if (rmFly && pos) rmFly.setLatLng([pos.lat, pos.lon]);
+  if (rmFly && pos) {
+    rmFly.setLatLng([pos.lat, pos.lon]);
+    const el = rmFly.getElement();
+    const flecha = el && el.querySelector(".pin-flecha");
+    if (flecha) {
+      const atras = puntoEnRuta(Math.max(0, rmProgreso - 0.006));
+      if (atras) {
+        flecha.style.transform =
+          "translate(-50%,-100%) rotate(" + Math.round(rumboEntre(atras, pos)) + "deg)";
+      }
+    }
+  }
   if (rmCasco) rmCasco.setLatLngs(tramoHasta(rmProgreso));
   if (rmAvance) rmAvance.setLatLngs(tramoHasta(rmProgreso));
   const pct = Math.round(rmProgreso * 100);
@@ -253,6 +284,31 @@ function pausarSeguimientoRuta() {
   if (!rmJugando || !rmSeguir) return;
   rmSeguir = false;
   mostrarBotonSeguirRuta(true);
+  armarReengancheRuta();
+}
+
+/* Reenganche automático estilo Google Maps: si el usuario deja de tocar el
+   mapa 8 s durante el vuelo, la cámara vuelve a engancharse al trazo. */
+function armarReengancheRuta() {
+  if (rmReenganche) clearTimeout(rmReenganche);
+  rmReenganche = setTimeout(() => {
+    rmReenganche = null;
+    if (!rmMap || !rmJugando || rmSeguir) return;
+    rmSeguir = true;
+    mostrarBotonSeguirRuta(false);
+    const pos = puntoEnRuta(rmProgreso);
+    if (pos) rmMap.panTo([pos.lat, pos.lon], { animate: true });
+  }, 8000);
+}
+
+function rumboEntre(a, b) {
+  const rad = Math.PI / 180;
+  const dLon = (b.lon - a.lon) * rad;
+  const y = Math.sin(dLon) * Math.cos(b.lat * rad);
+  const x =
+    Math.cos(a.lat * rad) * Math.sin(b.lat * rad) -
+    Math.sin(a.lat * rad) * Math.cos(b.lat * rad) * Math.cos(dLon);
+  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
 }
 
 function mostrarBotonSeguirRuta(ver) {
@@ -264,6 +320,7 @@ function mostrarBotonSeguirRuta(ver) {
 function seguirRuta() {
   if (!rmMap) return;
   rmSeguir = true;
+  if (rmReenganche) { clearTimeout(rmReenganche); rmReenganche = null; }
   mostrarBotonSeguirRuta(false);
   const pos = puntoEnRuta(rmProgreso);
   if (pos) rmMap.setView([pos.lat, pos.lon], Math.max(rmMap.getZoom(), 15), { animate: true });
@@ -301,8 +358,11 @@ function toggleVueloRuta() {
   rmJugando = true;
   rmSeguir = true;
   mostrarBotonSeguirRuta(false);
+  if (rmReenganche) { clearTimeout(rmReenganche); rmReenganche = null; }
   rmUltimoTs = 0;
-  if (rmMap.getZoom() < 15) {
+  /* Solo al arrancar desde el principio se ajusta el zoom: si el usuario ya
+     estaba mirando el mapa, no se le resetea la vista. */
+  if (rmProgreso === 0 && rmMap.getZoom() < 15) {
     rmZoomProgramatico = true;
     rmMap.setZoom(15);
     setTimeout(() => { rmZoomProgramatico = false; }, 400);
@@ -316,6 +376,7 @@ function reiniciarVueloRuta() {
   rmJugando = false;
   if (rmFrame) cancelAnimationFrame(rmFrame);
   rmFrame = null;
+  if (rmReenganche) { clearTimeout(rmReenganche); rmReenganche = null; }
   rmProgreso = 0;
   rmUltimoTs = 0;
   rmSeguir = true;
@@ -337,6 +398,7 @@ function cambiarVelocidadRuta() {
 }
 
 function destruirMapaRuta() {
+  if (rmReenganche) { clearTimeout(rmReenganche); rmReenganche = null; }
   if (rmMap) {
     try { rmMap.stop(); } catch (e) {}
     try { rmMap.remove(); } catch (e) {}

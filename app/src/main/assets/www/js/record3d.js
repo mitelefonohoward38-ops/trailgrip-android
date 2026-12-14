@@ -9,6 +9,7 @@ let r3UltimoPintado = 0;
 let r3NorteFijo = false;
 let r3BrujulaActiva = false;
 let r3BrujulaSensor = null;
+let r3Reenganche = null;
 
 const R3_ZOOM = 14.2;
 const R3_PITCH = 60;
@@ -154,9 +155,25 @@ function montar3DEnVivo(ptsGuardados) {
       if (e && e.originalEvent) {
         r3Seguir = false;
         r3NorteFijo = false;
+        armarReenganche3DEnVivo();
       }
     });
   });
+
+  /* El primer toque pausa el seguimiento, aunque sea sin arrastrar. */
+  const cont = r3Map.getContainer();
+  if (!cont.__toquePausa) {
+    cont.__toquePausa = true;
+    cont.addEventListener(
+      "pointerdown",
+      () => {
+        r3Seguir = false;
+        r3NorteFijo = false;
+        armarReenganche3DEnVivo();
+      },
+      { passive: true }
+    );
+  }
 
   const nota = $("fs-nota");
   if (nota) {
@@ -215,6 +232,7 @@ function detener3DEnVivo() {
   r3UltimoPintado = 0;
   r3NorteFijo = false;
   r3BrujulaActiva = false;
+  if (r3Reenganche) { clearTimeout(r3Reenganche); r3Reenganche = null; }
   if (r3BrujulaSensor) r3BrujulaSensor();
   r3BrujulaSensor = null;
   const caja = $("live3d");
@@ -259,8 +277,24 @@ function actualizar3DEnVivo(point) {
   }
 }
 
-function norte3DEnVivo() {
-  if (!r3Map) return;
+/* Reenganche automático a los 8 s sin tocar nada (estilo Google Maps). */
+function armarReenganche3DEnVivo() {
+  if (r3Reenganche) clearTimeout(r3Reenganche);
+  r3Reenganche = setTimeout(() => {
+    r3Reenganche = null;
+    if (!r3Map || r3Seguir) return;
+    if (rec.status !== "recording" && rec.status !== "paused") return;
+    r3Seguir = true;
+    const p = r3Pts[r3Pts.length - 1];
+    if (p) {
+      try {
+        r3Map.easeTo({ center: [p.lon, p.lat], duration: 700, essential: true });
+      } catch (e) {}
+    }
+  }, 8000);
+}
+
+function norte3DEnVivo() {  if (!r3Map) return;
   r3NorteFijo = true;
   /* Salto directo al norte (easeTo a veces no completa el giro). */
   r3Map.jumpTo({ bearing: 0 });
@@ -294,6 +328,7 @@ function seguirEn3D() {
   const p = r3Pts[r3Pts.length - 1] || ultimaPosicion;
   if (!p) return;
   r3Seguir = true;
+  if (r3Reenganche) { clearTimeout(r3Reenganche); r3Reenganche = null; }
   try {
     r3Map.easeTo({
       center: [p.lon, p.lat],
