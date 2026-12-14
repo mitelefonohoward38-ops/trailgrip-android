@@ -2,7 +2,7 @@
 
 App de senderismo para Android (WebView + GPS) enfocada en lo que otras apps
 cobran: rutas ilimitadas, grabación GPS sin conexión, diario y estadísticas.
-Versión en desarrollo: **0.1-dev b14** (APK instalable).
+Versión en desarrollo: **0.1-dev b15** (APK instalable).
 
 Repositorio: https://github.com/mitelefonohoward38-ops/trailgrip-android (privado)
 
@@ -149,6 +149,17 @@ service cloud.firestore {
   bajo el mapa muestra la zona activa.
 - El modo "seguir" recentra solo cuando el punto se acerca al borde: recentrar
   en cada punto reinicia el render de los tiles.
+- **Desfase trazo/imagen corregido (b15)**: la capa vectorial offline se dibuja
+  en un canvas por tesela y puede quedar con una transformación vieja tras un
+  zoom o paneo (el trazo correcto y la imagen desplazada hasta que repinta).
+  Ahora se fuerza `rerenderTiles()` al terminar cada gesto (`moveend`, 60 ms
+  tras el repintado + un segundo pase a los 650 ms) y también al abrir el mapa
+  (250/800/2200 ms). Mismo tratamiento en el explorador de ruta.
+- **Brújula (b15)**: en las vistas 3D hay un botón circular cuya aguja rota con
+  el rumbo del mapa; al pulsarla salta al norte (`jumpTo`, respuesta inmediata
+  — `easeTo` a veces no completaba el giro). En el 3D en vivo fijar el norte
+  desactiva el giro con el rumbo de cada tramo (`r3NorteFijo`); arrastrar el
+  mapa lo reactiva. En 2D no se muestra (Leaflet es siempre norte-arriba).
 - Más zonas a futuro: descarga por `AndroidBridge.downloadMapZone` desde
   Firebase Hosting (`https://trailgrip-cfe90.web.app/maps/*.pmtiles`).
 

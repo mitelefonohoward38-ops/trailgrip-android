@@ -6,6 +6,7 @@ let r3Zona = null;
 let r3Seguir = true;
 let r3Pts = [];
 let r3UltimoPintado = 0;
+let r3NorteFijo = false;
 
 const R3_ZOOM = 14.2;
 const R3_PITCH = 60;
@@ -138,6 +139,7 @@ function montar3DEnVivo(ptsGuardados) {
   }
 
   r3Map.on("error", () => {});
+  montarBrujula(r3Map, $("fs-brujula"));
   r3Map.on("load", () => {
     if (!r3Map) return;
     r3PintarTrazo(true);
@@ -147,7 +149,10 @@ function montar3DEnVivo(ptsGuardados) {
 
   ["dragstart", "zoomstart", "rotatestart", "pitchstart"].forEach((ev) => {
     r3Map.on(ev, (e) => {
-      if (e && e.originalEvent) r3Seguir = false;
+      if (e && e.originalEvent) {
+        r3Seguir = false;
+        r3NorteFijo = false;
+      }
     });
   });
 
@@ -181,6 +186,8 @@ function alternar3DEnVivo() {
     if (btn) btn.textContent = "3D";
     return;
   }
+  const brujula = $("fs-brujula");
+  if (brujula) brujula.style.display = "flex";
   callIcons();
 }
 
@@ -204,12 +211,15 @@ function detener3DEnVivo() {
   r3Zona = null;
   r3Pts = [];
   r3UltimoPintado = 0;
+  r3NorteFijo = false;
   const caja = $("live3d");
   if (caja) caja.classList.add("hidden");
   const holder = $("map-fs-holder");
   if (holder) holder.classList.remove("hidden");
   const btn = $("fs-3d");
   if (btn) btn.textContent = "3D";
+  const brujula = $("fs-brujula");
+  if (brujula) brujula.style.display = "none";
   const nota = $("fs-nota");
   if (nota) nota.textContent = "La grabación sigue aunque salgas de esta pantalla.";
 }
@@ -234,12 +244,21 @@ function actualizar3DEnVivo(point) {
     try {
       r3Map.easeTo({
         center: [point.lon, point.lat],
-        bearing: r3Rumbo(),
+        /* Con la brújula fijada al norte, la cámara sigue el punto pero sin
+           girar el rumbo con cada tramo. */
+        bearing: r3NorteFijo ? undefined : r3Rumbo(),
         duration: 850,
         essential: true
       });
     } catch (e) {}
   }
+}
+
+function norte3DEnVivo() {
+  if (!r3Map) return;
+  r3NorteFijo = true;
+  /* Salto directo al norte (easeTo a veces no completa el giro). */
+  r3Map.jumpTo({ bearing: 0 });
 }
 
 function seguirEn3D() {

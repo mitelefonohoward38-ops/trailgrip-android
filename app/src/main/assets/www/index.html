@@ -541,6 +541,10 @@
             class="absolute bottom-16 right-3 w-11 h-11 rounded-full glass border border-white/20 flex items-center justify-center text-white active:scale-95 transition z-[1300] shadow-lg">
             <i data-lucide="locate-fixed" class="w-5 h-5"></i>
         </button>
+        <button onclick="norte3DEnVivo()" id="fs-brujula" style="display:none" aria-label="Apuntar al norte"
+            class="absolute bottom-28 right-3 w-11 h-11 rounded-full glass border border-white/20 flex items-center justify-center active:scale-95 transition z-[1300] shadow-lg">
+            <svg viewBox="0 0 24 24" class="w-6 h-6"><g class="aguja" style="transform-origin:12px 12px;transform:rotate(0deg)"><path d="M12 3 L15.2 13 H8.8 Z" fill="#F87171"/><path d="M12 21 L8.8 11 H15.2 Z" fill="#E5E7EB"/><circle cx="12" cy="12" r="1.6" fill="#07110C"/></g></svg>
+        </button>
         <div class="absolute top-3 left-3 z-[1300] flex gap-2">
             <span class="text-[11px] font-extrabold bg-forest-base/90 border border-forest-border text-lime px-3 py-2 rounded-xl num" id="fs-dist">--</span>
             <span class="text-[11px] font-extrabold bg-forest-base/90 border border-forest-border text-gray-300 px-3 py-2 rounded-xl num" id="fs-clock">--</span>
@@ -606,6 +610,10 @@
             </div>
         </div>
         <div class="absolute bottom-0 inset-x-0 z-[1400] p-4 pt-12 bg-gradient-to-t from-forest-base via-forest-base/90 to-transparent space-y-3">
+            <button onclick="norte3D()" id="m3d-brujula" aria-label="Apuntar al norte"
+                class="absolute bottom-44 right-3 w-11 h-11 rounded-full glass border border-white/20 flex items-center justify-center active:scale-95 transition z-[1400] shadow-lg">
+                <svg viewBox="0 0 24 24" class="w-6 h-6"><g class="aguja" style="transform-origin:12px 12px;transform:rotate(0deg)"><path d="M12 3 L15.2 13 H8.8 Z" fill="#F87171"/><path d="M12 21 L8.8 11 H15.2 Z" fill="#E5E7EB"/><circle cx="12" cy="12" r="1.6" fill="#07110C"/></g></svg>
+            </button>
             <div class="h-1.5 bg-forest-card rounded-full overflow-hidden border border-forest-border">
                 <div id="m3d-barra" class="h-full bg-lime transition-all" style="width:0%"></div>
             </div>

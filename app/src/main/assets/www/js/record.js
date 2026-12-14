@@ -949,18 +949,22 @@ function verificarFuenteMapa() {
      teléfono hasta que algo lo empuja (un zoom, un pellizco). Aquí el empujón
      es automático: re-render forzado a los 0,7 s y 2,2 s. */
   if (nuevoTipo === "offline") {
-    setTimeout(() => {
-      if (liveMapTiles && liveMapTiles.rerenderTiles) {
-        try { liveMapTiles.rerenderTiles(); } catch (e) {}
-      }
-      if (liveMap) liveMap.invalidateSize();
-    }, 700);
-    setTimeout(() => {
-      if (liveMapTiles && liveMapTiles.rerenderTiles) {
-        try { liveMapTiles.rerenderTiles(); } catch (e) {}
-      }
-    }, 2200);
+    setTimeout(empujonRender, 250);
+    setTimeout(empujonRender, 800);
+    setTimeout(empujonRender, 2200);
   }
+}
+
+/* Empujón de render para la capa vectorial offline: tras el primer render y
+   después de cada zoom (los tiles a veces se quedan congelados o a un zoom
+   viejo hasta que se les fuerza un repintado). */
+let empujonPendiente = null;
+
+function empujonRender() {
+  if (liveMapTiles && liveMapTiles.rerenderTiles) {
+    try { liveMapTiles.rerenderTiles(); } catch (e) {}
+  }
+  if (liveMap) liveMap.invalidateSize();
 }
 
 function ensureLiveMap() {
@@ -988,6 +992,21 @@ function ensureLiveMap() {
     liveMap.on("dragstart", () => {
       liveMapSeguir = false;
     });
+
+  /* Tras un zoom o un paneo, la capa vectorial offline puede quedar dibujada
+     con una transformación vieja (la línea GPS correcta y la imagen desplazada
+     hasta que se repinta). Se empuja un repintado en cuanto termina el gesto
+     y un segundo pase por si el atlas de etiquetas terminó más tarde. */
+  liveMap.on("moveend", () => {
+    if (!liveMapTiles || !liveMapTiles.rerenderTiles) return;
+    if (empujonPendiente) clearTimeout(empujonPendiente);
+    empujonPendiente = setTimeout(empujonRender, 60);
+    setTimeout(() => {
+      if (liveMapTiles && liveMapTiles.rerenderTiles) {
+        try { liveMapTiles.rerenderTiles(); } catch (e) {}
+      }
+    }, 650);
+  });
 
     liveMapLine = L.polyline([], {
       color: "#C6F24E",

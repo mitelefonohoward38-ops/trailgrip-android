@@ -217,8 +217,29 @@ function estilo3D(zona) {
   return estilo;
 }
 
-function agregarPin3D(p, color, tamano) {
-  const el = document.createElement("div");
+/* ---------- Brújula ---------- */
+/* Aguja que gira con el rumbo del mapa; al pulsarla, apunta al norte. */
+function montarBrujula(mapa, boton) {
+  if (!mapa || !boton) return;
+  const aguja = boton.querySelector(".aguja");
+  const pintar = () => {
+    if (aguja) {
+      aguja.style.transform =
+        "rotate(" + (-Math.round(mapa.getBearing() * 10) / 10) + "deg)";
+    }
+  };
+  mapa.on("rotate", pintar);
+  pintar();
+}
+
+function norte3D() {
+  if (!m3Map) return;
+  /* Salto directo: easeTo a veces no completa el giro, y el norte debe
+     responder siempre al primer toque. */
+  m3Map.jumpTo({ bearing: 0 });
+}
+
+function agregarPin3D(p, color, tamano) {  const el = document.createElement("div");
   el.style.cssText =
     "width:" + tamano + "px;height:" + tamano + "px;border-radius:9999px;background:" +
     color + ";border:2px solid #07110C;box-shadow:0 0 0 3px rgba(255,255,255,.18)";
@@ -289,6 +310,7 @@ function montarMapa3D() {
   }
 
   m3Map.on("error", () => {});
+  montarBrujula(m3Map, $("m3d-brujula"));
 
   /* Un gesto real del usuario (arrastrar, pellizcar, girar) pausa la cámara;
      con "Seguir" se retoma. Los cambios programáticos no traen originalEvent. */

@@ -12,8 +12,8 @@ android {
         applicationId = "com.trailgrip.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 14
-        versionName = "0.1-dev b14"
+        versionCode = 15
+        versionName = "0.1-dev b15"
     }
 
     buildTypes {
@@ -66,6 +66,7 @@ dependencies {
     implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.0")
 }
+
 
 
 

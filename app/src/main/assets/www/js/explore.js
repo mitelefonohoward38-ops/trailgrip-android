@@ -14,6 +14,7 @@ let rmJugando = false;
 let rmVelocidad = 1;
 let rmSeguir = true;
 let rmZoomProgramatico = false;
+let rmEmpujon = null;
 let rmFrame = null;
 let rmUltimoTs = 0;
 let rmRuta = null;
@@ -83,6 +84,23 @@ function montarMapaRuta(pts) {
   });
   rmSeguir = true;
   mostrarBotonSeguirRuta(false);
+
+  /* Igual que en el mapa en vivo: repintar la capa vectorial al terminar cada
+     gesto para evitar el desfase entre el trazo y la imagen. */
+  rmMap.on("moveend", () => {
+    if (!rmTiles || !rmTiles.rerenderTiles) return;
+    if (rmEmpujon) clearTimeout(rmEmpujon);
+    rmEmpujon = setTimeout(() => {
+      if (rmTiles && rmTiles.rerenderTiles) {
+        try { rmTiles.rerenderTiles(); } catch (e) {}
+      }
+    }, 60);
+    setTimeout(() => {
+      if (rmTiles && rmTiles.rerenderTiles) {
+        try { rmTiles.rerenderTiles(); } catch (e) {}
+      }
+    }, 650);
+  });
 
   const bounds = L.latLngBounds(pts.map((p) => [p.lat, p.lon]));
   rmMap.fitBounds(bounds, { padding: [40, 52], maxZoom: 16 });
