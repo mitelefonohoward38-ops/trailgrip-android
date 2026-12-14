@@ -2,7 +2,7 @@
 
 App de senderismo para Android (WebView + GPS) enfocada en lo que otras apps
 cobran: rutas ilimitadas, grabación GPS sin conexión, diario y estadísticas.
-Versión en desarrollo: **0.1-dev b17** (APK instalable).
+Versión en desarrollo: **0.1-dev b18** (APK instalable).
 
 Repositorio: https://github.com/mitelefonohoward38-ops/trailgrip-android (privado)
 
@@ -194,8 +194,11 @@ service cloud.firestore {
   (2D y 3D, explorador y grabación). El botón "Seguir"/"Centrar" reengancha al
   instante. Pulsar Reproducir desde el principio solo ajusta el zoom si nadie
   interactuó antes; no se resetea la vista del usuario.
-- **Trazo más visible (b17)**: en el explorador la ruta completa pasa de 3 px
-  al 45 % a 5 px al 80 % (el tramo volado sigue en lima con borde oscuro).
+- **Trazo más visible (b17/b18)**: en el explorador 2D la ruta completa pasa de
+  3 px al 45 % a 5 px al 80 % (el tramo volado sigue en lima con borde oscuro).
+  En 3D lo mismo (b18): ruta completa en `#B7C9A6` a 4–6 px al 95 %; el tramo
+  avanzado crece de 5,5 a 8 px con borde oscuro de 10–14 px al 85 %, según el
+  zoom. Se aplica igual al trazo en vivo del 3D de grabación.
 
 ## Vista 3D experimental (desde b10)
 

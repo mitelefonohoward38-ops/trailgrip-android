@@ -52,14 +52,14 @@ function r3Estilo(zona) {
       type: "line",
       source: "vivo",
       layout: { "line-join": "round", "line-cap": "round" },
-      paint: { "line-color": "#07110C", "line-width": 9, "line-opacity": 0.65 }
+      paint: { "line-color": "#07110C", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 10, 15, 14], "line-opacity": 0.85 }
     },
     {
       id: "vivo-linea",
       type: "line",
       source: "vivo",
       layout: { "line-join": "round", "line-cap": "round" },
-      paint: { "line-color": "#C6F24E", "line-width": 5 }
+      paint: { "line-color": "#C6F24E", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 5.5, 15, 8] }
     }
   );
   return estilo;

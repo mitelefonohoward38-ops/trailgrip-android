@@ -503,21 +503,32 @@ function montarMapa3D() {
       type: "line",
       source: "ruta",
       layout: { "line-join": "round", "line-cap": "round" },
-      paint: { "line-color": "#8FAE80", "line-width": 3, "line-opacity": 0.4 }
+      paint: {
+        "line-color": "#B7C9A6",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 12, 4, 15, 6],
+        "line-opacity": 0.95
+      }
     });
     m3Map.addLayer({
       id: "ruta-borde",
       type: "line",
       source: "ruta-avance",
       layout: { "line-join": "round", "line-cap": "round" },
-      paint: { "line-color": "#07110C", "line-width": 9, "line-opacity": 0.7 }
+      paint: {
+        "line-color": "#07110C",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 12, 10, 15, 14],
+        "line-opacity": 0.85
+      }
     });
     m3Map.addLayer({
       id: "ruta-linea",
       type: "line",
       source: "ruta-avance",
       layout: { "line-join": "round", "line-cap": "round" },
-      paint: { "line-color": "#C6F24E", "line-width": 4.5 }
+      paint: {
+        "line-color": "#C6F24E",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 12, 5.5, 15, 8]
+      }
     });
 
     agregarPin3D(m3Pts[0], "#34D399", 14);
