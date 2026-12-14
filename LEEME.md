@@ -123,11 +123,17 @@ service cloud.firestore {
   mismo mapa Leaflet se mueve a un overlay fijo con distancia y tiempo en vivo;
   al volver se reubica en su sitio sin perder el recorrido) y botón de
   **centrar en mi ubicación**.
-- La fuente del mapa se **reevalúa en cada punto**: si la ruta actual tiene
-  zona descargada manda esa; si no, manda la zona que cubre el punto actual.
-  Así el mapa cambia solo de OpenTopoMap a offline (y viceversa) cuando cruzas
-  el borde de una zona. Si no hay zona ni conexión, la línea se dibuja sola y
-  un aviso lo indica.
+- La fuente del mapa se **reevalúa en cada punto y en cada reconstrucción
+  nativa**. Antes, al empezar a grabar sin fix el mapa nacía online y nunca
+  pasaba a offline (solo se veía la línea); corregido en b9. Se guarda la
+  **última posición conocida** (`trailgrip_last_pos`) para abrir el mapa de tu
+  zona desde el primer segundo. Si no hay zona ni conexión, la línea se dibuja
+  sola y un aviso lo indica.
+- **Explorador de ruta** (`explore.js`): en la ficha de las rutas propias o
+  importadas con trazo, "Explorar en el mapa" abre el recorrido a pantalla
+  completa (offline si hay zona, si no OpenTopoMap) con inicio/fin y un **vuelo
+  animado**: play/pausa, reinicio y velocidad 1x/2x/4x. Las rutas del catálogo
+  aún no tienen trazo, así que no muestran el botón.
 - El `destroyLiveMap` limpia la marca `_leaflet_id` del contenedor: si el
   `remove()` de Leaflet falla a media animación, el próximo mapa se crea igual
   (evita el bucle silencioso de "Map container is already initialized").
@@ -169,5 +175,5 @@ service cloud.firestore {
 6. ✔ Compartir rutas por código en la nube (V3, b7).
 7. Probar la puerta de acceso b8: entrar, cerrar la app, abrirla sin conexión,
    cerrar sesión y comprobar que vuelve a pedir cuenta.
-8. Navegación por trazo (avisar desvío) y centrar el mapa en el inicio de rutas
-   lejanas.
+8. Navegación por trazo (avisar desvío), vista 3D real (MapLibre + DEM
+   offline) y exportar el vuelo de la ruta como video.

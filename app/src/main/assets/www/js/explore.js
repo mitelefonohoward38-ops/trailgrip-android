@@ -1,0 +1,275 @@
+/* TrailGrip · explorador de rutas: vista previa del trazo y vuelo animado */
+
+let rmMap = null;
+let rmTiles = null;
+let rmLine = null;
+let rmFly = null;
+let rmPts = [];
+let rmAcum = [];
+let rmTotal = 0;
+let rmProgreso = 0;
+let rmJugando = false;
+let rmVelocidad = 1;
+let rmFrame = null;
+let rmUltimoTs = 0;
+let rmRuta = null;
+
+const RM_DURACION_BASE = 28; // segundos de vuelo a velocidad 1x
+
+function openRouteMap(id) {
+  const r = getRoute(id);
+  if (!r) return;
+  const pts = (r.puntos || []).filter((p) => p && isFinite(p.lat) && isFinite(p.lon));
+  if (pts.length < 2) {
+    showToast("Esta ruta aún no tiene trazo GPS. Graba una salida para verla en el mapa.");
+    return;
+  }
+  rmRuta = r;
+  const nombre = $("rm-nombre");
+  const sub = $("rm-sub");
+  if (nombre) nombre.textContent = r.name;
+  if (sub) sub.textContent = `${fmtDist(r.distance)} · +${fmtElev(r.gain)} · ${r.difficulty}`;
+  $("route-map-fs").classList.remove("hidden");
+  setTimeout(() => montarMapaRuta(pts), 90);
+}
+
+function capaBaseRuta(pts) {
+  const medio = pts[Math.floor(pts.length / 2)];
+  let zona = zoneForCoords(medio.lat, medio.lon);
+  if (!zona && ultimaPosicion) zona = zoneForCoords(ultimaPosicion.lat, ultimaPosicion.lon);
+  if (zona && typeof protomapsL !== "undefined") {
+    try {
+      return {
+        layer: protomapsL.leafletLayer({
+          url: zoneUrl(zona.id),
+          flavor: "grayscale",
+          maxDataZoom: 15,
+          attribution: "&copy; OpenStreetMap · Mapa offline"
+        }),
+        offline: zona
+      };
+    } catch (e) {}
+  }
+  return {
+    layer: L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
+      maxZoom: 17,
+      attribution: "&copy; OpenStreetMap · OpenTopoMap"
+    }),
+    offline: null
+  };
+}
+
+function pinRuta(color, tamano) {
+  return L.divIcon({
+    className: "",
+    html: `<span style="display:block;width:${tamano}px;height:${tamano}px;border-radius:9999px;background:${color};border:2px solid #07110C;box-shadow:0 0 0 3px rgba(255,255,255,.18)"></span>`,
+    iconSize: [tamano, tamano],
+    iconAnchor: [tamano / 2, tamano / 2]
+  });
+}
+
+function montarMapaRuta(pts) {
+  destruirMapaRuta();
+  rmPts = pts;
+  rmAcum = [0];
+  rmTotal = 0;
+  for (let i = 1; i < pts.length; i++) {
+    rmTotal += haversine(pts[i - 1], pts[i]);
+    rmAcum.push(rmTotal);
+  }
+  rmProgreso = 0;
+  rmJugando = false;
+  rmVelocidad = 1;
+  rmUltimoTs = 0;
+
+  const el = $("route-map");
+  if (!el || typeof L === "undefined") return;
+  if (el._leaflet_id !== undefined) delete el._leaflet_id;
+
+  rmMap = L.map(el, {
+    zoomControl: false,
+    attributionControl: true,
+    scrollWheelZoom: true,
+    doubleClickZoom: true
+  });
+
+  const bounds = L.latLngBounds(pts.map((p) => [p.lat, p.lon]));
+  rmMap.fitBounds(bounds, { padding: [40, 52], maxZoom: 16 });
+
+  const base = capaBaseRuta(pts);
+  rmTiles = base.layer;
+  rmTiles.addTo(rmMap);
+  const nota = $("rm-nota");
+  if (nota) {
+    nota.textContent = base.offline
+      ? "Mapa offline: " + base.offline.name
+      : "Mapa online (necesita conexión). El trazo siempre se ve.";
+  }
+
+  rmLine = L.polyline(pts.map((p) => [p.lat, p.lon]), {
+    color: "#C6F24E",
+    weight: 4,
+    opacity: 0.92,
+    lineJoin: "round",
+    lineCap: "round"
+  }).addTo(rmMap);
+
+  L.marker([pts[0].lat, pts[0].lon], { icon: pinRuta("#34D399", 14) }).addTo(rmMap);
+  const fin = pts[pts.length - 1];
+  L.marker([fin.lat, fin.lon], { icon: pinRuta("#F87171", 14) }).addTo(rmMap);
+  rmFly = L.marker([pts[0].lat, pts[0].lon], {
+    icon: pinRuta("#FFFFFF", 16),
+    zIndexOffset: 1000,
+    interactive: false
+  }).addTo(rmMap);
+
+  const vel = $("rm-vel");
+  if (vel) vel.textContent = "1x";
+  actualizarProgresoRuta();
+  actualizarBotonVuelo();
+
+  setTimeout(() => {
+    if (rmMap) rmMap.invalidateSize();
+    if (rmTiles && rmTiles.rerenderTiles) {
+      try { rmTiles.rerenderTiles(); } catch (e) {}
+    }
+  }, 300);
+  setTimeout(() => {
+    if (rmTiles && rmTiles.rerenderTiles) {
+      try { rmTiles.rerenderTiles(); } catch (e) {}
+    }
+  }, 1400);
+}
+
+function puntoEnRuta(p) {
+  if (!rmPts.length) return null;
+  if (!rmTotal) return rmPts[0];
+  const objetivo = Math.max(0, Math.min(1, p)) * rmTotal;
+  let lo = 0;
+  let hi = rmAcum.length - 1;
+  while (lo < hi) {
+    const medio = (lo + hi) >> 1;
+    if (rmAcum[medio] < objetivo) lo = medio + 1;
+    else hi = medio;
+  }
+  if (lo === 0) return rmPts[0];
+  const a = rmPts[lo - 1];
+  const b = rmPts[lo];
+  const tramo = rmAcum[lo] - rmAcum[lo - 1] || 1;
+  const f = (objetivo - rmAcum[lo - 1]) / tramo;
+  return { lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + (b.lon - a.lon) * f };
+}
+
+function actualizarProgresoRuta() {
+  const pos = puntoEnRuta(rmProgreso);
+  if (rmFly && pos) rmFly.setLatLng([pos.lat, pos.lon]);
+  const pct = Math.round(rmProgreso * 100);
+  const barra = $("rm-barra");
+  const texto = $("rm-pct");
+  if (barra) barra.style.width = pct + "%";
+  if (texto) texto.textContent = pct + "%";
+}
+
+function actualizarBotonVuelo() {
+  const b = $("rm-play");
+  if (!b) return;
+  b.innerHTML = rmJugando
+    ? '<i data-lucide="pause" class="w-4 h-4"></i>'
+    : '<i data-lucide="play" class="w-4 h-4"></i>';
+  b.setAttribute("aria-label", rmJugando ? "Pausar vuelo" : "Reproducir vuelo");
+  callIcons();
+}
+
+function enCuadroRuta(pos) {
+  if (!rmMap) return true;
+  try {
+    const punto = rmMap.latLngToContainerPoint([pos.lat, pos.lon]);
+    const size = rmMap.getSize();
+    return (
+      punto.x > size.x * 0.25 &&
+      punto.x < size.x * 0.75 &&
+      punto.y > size.y * 0.28 &&
+      punto.y < size.y * 0.72
+    );
+  } catch (e) {
+    return true;
+  }
+}
+
+function pasoVueloRuta(ts) {
+  if (!rmJugando || !rmMap) return;
+  if (!rmUltimoTs) rmUltimoTs = ts;
+  const dt = Math.min(0.12, (ts - rmUltimoTs) / 1000);
+  rmUltimoTs = ts;
+  rmProgreso += (dt / RM_DURACION_BASE) * rmVelocidad;
+  if (rmProgreso >= 1) {
+    rmProgreso = 1;
+    rmJugando = false;
+    actualizarProgresoRuta();
+    actualizarBotonVuelo();
+    return;
+  }
+  actualizarProgresoRuta();
+  const pos = puntoEnRuta(rmProgreso);
+  if (pos && !enCuadroRuta(pos)) rmMap.panTo([pos.lat, pos.lon], { animate: false });
+  rmFrame = requestAnimationFrame(pasoVueloRuta);
+}
+
+function toggleVueloRuta() {
+  if (!rmMap) return;
+  if (rmJugando) {
+    rmJugando = false;
+    if (rmFrame) cancelAnimationFrame(rmFrame);
+    rmFrame = null;
+    actualizarBotonVuelo();
+    return;
+  }
+  if (rmProgreso >= 1) rmProgreso = 0;
+  rmJugando = true;
+  rmUltimoTs = 0;
+  if (rmMap.getZoom() < 15) rmMap.setZoom(15);
+  actualizarBotonVuelo();
+  rmFrame = requestAnimationFrame(pasoVueloRuta);
+}
+
+function reiniciarVueloRuta() {
+  if (!rmMap) return;
+  rmJugando = false;
+  if (rmFrame) cancelAnimationFrame(rmFrame);
+  rmFrame = null;
+  rmProgreso = 0;
+  rmUltimoTs = 0;
+  actualizarProgresoRuta();
+  actualizarBotonVuelo();
+  if (rmPts.length) {
+    const bounds = L.latLngBounds(rmPts.map((p) => [p.lat, p.lon]));
+    rmMap.fitBounds(bounds, { padding: [40, 52], maxZoom: 16 });
+  }
+}
+
+function cambiarVelocidadRuta() {
+  rmVelocidad = rmVelocidad === 1 ? 2 : rmVelocidad === 2 ? 4 : 1;
+  const vel = $("rm-vel");
+  if (vel) vel.textContent = rmVelocidad + "x";
+}
+
+function destruirMapaRuta() {
+  if (rmMap) {
+    try { rmMap.stop(); } catch (e) {}
+    try { rmMap.remove(); } catch (e) {}
+  }
+  rmMap = null;
+  rmTiles = null;
+  rmLine = null;
+  rmFly = null;
+  const el = $("route-map");
+  if (el && el._leaflet_id !== undefined) delete el._leaflet_id;
+}
+
+function closeRouteMap() {
+  rmJugando = false;
+  if (rmFrame) cancelAnimationFrame(rmFrame);
+  rmFrame = null;
+  destruirMapaRuta();
+  $("route-map-fs").classList.add("hidden");
+}

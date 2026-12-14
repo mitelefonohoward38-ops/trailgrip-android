@@ -144,6 +144,12 @@ function boot() {
     const gate = $("auth-gate");
     if (gate && !gate.classList.contains("hidden")) return false;
 
+    const routeMap = $("route-map-fs");
+    if (routeMap && !routeMap.classList.contains("hidden")) {
+      closeRouteMap();
+      return true;
+    }
+
     const confirmModal = $("confirm-modal");
     const shareModal = $("share-modal");
     const hikeModal = $("hike-modal");

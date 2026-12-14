@@ -111,7 +111,8 @@ function startRecording(routeId) {
   syncRecordUI();
   updateLiveUI();
   ensureLiveMap();
-  centerMap({ lat: 10.5061, lon: -66.8336 }, 14);
+  const inicio = ultimaPosicion || { lat: 10.5061, lon: -66.8336 };
+  centerMap(inicio, ultimaPosicion ? 15 : 14);
   startTimer();
 
   if (ANDROID) {
@@ -178,6 +179,7 @@ function onPosition(pos) {
     rec.minAlt = point.alt;
     rec.altSmooth = point.alt;
     rec.profile.push(point.alt);
+    recordarPosicion(point);
     centerMap(point, 15);
     updateLiveUI(true);
     return;
@@ -284,13 +286,20 @@ function applyNativeFull(data) {
   /* Actualizar el recorrido sin destruir el mapa: recrearlo aborta el render
      de los tiles del mapa offline en plena grabación. */
   if (liveMap && rec.points.length) {
-    if (liveMapLine) liveMapLine.setLatLngs(rec.points.map((p) => [p.lat, p.lon]));
     const ultimo = rec.points[rec.points.length - 1];
+    recordarPosicion(ultimo);
+    /* Revalidar la capa: al empezar a grabar sin puntos el mapa nace online y
+       debe pasar a la zona offline en cuanto llega la primera posición. */
+    verificarFuenteMapa();
+    if (liveMapLine) liveMapLine.setLatLngs(rec.points.map((p) => [p.lat, p.lon]));
     if (liveMapMarker) {
       if (!liveMap.hasLayer(liveMapMarker)) liveMapMarker.addTo(liveMap);
       liveMapMarker.setLatLng([ultimo.lat, ultimo.lon]);
     }
-    if (!seguirPunto(ultimo)) {
+    if (!liveMapCentrado) {
+      liveMap.setView([ultimo.lat, ultimo.lon], Math.max(liveMap.getZoom(), 15), { animate: false });
+      liveMapCentrado = true;
+    } else if (!seguirPunto(ultimo)) {
       liveMap.panTo([ultimo.lat, ultimo.lon], { animate: false });
     }
     if (rec.profile.length >= 2) renderLiveProfile();
@@ -799,6 +808,23 @@ function renderLiveProfile() {
    ubicación. Si no, OpenTopoMap online. Se reevalúa en cada punto para
    cambiar solo cuando entres o salgas de una zona descargada. */
 let tipoMapaActual = null;
+let liveMapCentrado = false;
+
+/* Última posición conocida: permite abrir el mapa offline correcto al empezar
+   a grabar, antes de que llegue el primer fix del GPS. */
+const LS_ULTIMA_POS = "trailgrip_last_pos";
+let ultimaPosicion = store.get(LS_ULTIMA_POS, null);
+let ultimaPosGuardada = 0;
+
+function recordarPosicion(p) {
+  if (!p || !isFinite(p.lat) || !isFinite(p.lon)) return;
+  ultimaPosicion = { lat: p.lat, lon: p.lon };
+  const ahora = Date.now();
+  if (ahora - ultimaPosGuardada > 20000) {
+    ultimaPosGuardada = ahora;
+    store.set(LS_ULTIMA_POS, ultimaPosicion);
+  }
+}
 
 function mapaOfflineDisponible() {
   if (typeof protomapsL === "undefined") return null;
@@ -806,7 +832,7 @@ function mapaOfflineDisponible() {
      ruta de Mucubají seleccionada, el mapa debe mostrar Chacao. */
   const centro = rec.points.length
     ? rec.points[rec.points.length - 1]
-    : null;
+    : ultimaPosicion;
   if (centro) {
     const zona = zoneForCoords(centro.lat, centro.lon);
     if (zona) return { zona: zona, pmtiles: zoneUrl(zona.id) };
@@ -832,7 +858,7 @@ function capaTopo() {
       try { liveMap.removeLayer(liveMapTiles); } catch (e) {}
       const note = $("map-offline-note");
       if (note) {
-        note.innerHTML = '<i data-lucide="wifi-off" class="w-3.5 h-3.5 shrink-0"></i> <span>Sin conexión: el mapa no carga, pero tu recorrido se sigue grabando.</span>';
+        note.innerHTML = '<i data-lucide="wifi-off" class="w-3.5 h-3.5 shrink-0"></i> <span>Sin conexión: buscando el mapa offline de tu zona…</span>';
         note.classList.remove("hidden");
         callIcons();
       }
@@ -908,14 +934,18 @@ function ensureLiveMap() {
   const el = $("live-map");
   if (!el || liveMap || typeof L === "undefined") return;
   try {
+    const vista = ultimaPosicion
+      ? [ultimaPosicion.lat, ultimaPosicion.lon]
+      : [10.5061, -66.8336];
     liveMap = L.map(el, {
       zoomControl: false,
       attributionControl: true,
       scrollWheelZoom: false,
       doubleClickZoom: false,
       dragging: true
-    }).setView([10.5061, -66.8336], 15);
+    }).setView(vista, ultimaPosicion ? 15 : 14);
 
+    liveMapCentrado = false;
     tipoMapaActual = null;
     verificarFuenteMapa();
 
@@ -949,6 +979,8 @@ function centerMap(point, zoom) {
   liveMap.setView([point.lat, point.lon], zoom || 15);
   if (liveMapMarker && !liveMap.hasLayer(liveMapMarker)) liveMapMarker.addTo(liveMap);
   liveMapMarker.setLatLng([point.lat, point.lon]);
+  liveMapCentrado = true;
+  verificarFuenteMapa();
 }
 
 /* Modo seguir: centra solo cuando el punto se acerca al borde del mapa.
@@ -973,6 +1005,7 @@ function seguirPunto(point) {
 
 function updateMap(point) {
   if (!liveMap) return;
+  recordarPosicion(point);
   verificarFuenteMapa();
   if (liveMapLine) liveMapLine.addLatLng([point.lat, point.lon]);
   if (liveMapMarker) {
@@ -983,6 +1016,7 @@ function updateMap(point) {
   if (primera) {
     /* Con el primer punto fiable, centrar de cerca para ver calles y senderos. */
     liveMap.setView([point.lat, point.lon], Math.max(liveMap.getZoom(), 15), { animate: false });
+    liveMapCentrado = true;
   } else if (!seguirPunto(point)) {
     liveMap.panTo([point.lat, point.lon], { animate: false });
   }
@@ -995,6 +1029,7 @@ function destroyLiveMap() {
   }
   liveMap = null;
   tipoMapaActual = null;
+  liveMapCentrado = false;
   /* Si el remove() falló a media animación, el contenedor queda marcado como
      inicializado y el próximo ensureLiveMap lanzaría "already initialized". */
   const el = $("live-map");

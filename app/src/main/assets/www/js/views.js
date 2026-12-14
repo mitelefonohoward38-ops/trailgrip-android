@@ -195,6 +195,11 @@ function openRoute(id) {
         ${elevationSvg(r.elevation)}
       </div>
 
+      ${(r.puntos && r.puntos.length > 1) ? `
+      <button onclick="openRouteMap('${r.id}')" class="w-full bg-forest-card hover:bg-forest-soft border border-forest-border text-gray-200 font-bold py-3 rounded-xl text-xs transition flex items-center justify-center gap-2">
+        <i data-lucide="map" class="w-4 h-4 text-lime"></i> Explorar en el mapa
+      </button>` : ""}
+
       <div class="space-y-2">
         <h2 class="text-sm font-extrabold">Sobre la ruta</h2>
         <p class="text-xs text-gray-400 leading-relaxed">${escapeHtml(r.desc || "")}</p>
