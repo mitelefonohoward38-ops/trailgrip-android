@@ -155,11 +155,15 @@ service cloud.firestore {
   Ahora se fuerza `rerenderTiles()` al terminar cada gesto (`moveend`, 60 ms
   tras el repintado + un segundo pase a los 650 ms) y también al abrir el mapa
   (250/800/2200 ms). Mismo tratamiento en el explorador de ruta.
-- **Brújula (b15)**: en las vistas 3D hay un botón circular cuya aguja rota con
-  el rumbo del mapa; al pulsarla salta al norte (`jumpTo`, respuesta inmediata
-  — `easeTo` a veces no completaba el giro). En el 3D en vivo fijar el norte
-  desactiva el giro con el rumbo de cada tramo (`r3NorteFijo`); arrastrar el
-  mapa lo reactiva. En 2D no se muestra (Leaflet es siempre norte-arriba).
+- **Brújula (b15/b16)**: en las vistas 3D hay un botón circular cuya aguja
+  rota con el rumbo del mapa. Un toque la convierte en **brújula interactiva**:
+  el sensor del teléfono orienta el mapa (tu rumbo queda arriba y la aguja
+  apunta al norte real), con suavizado del rumbo; otro toque la apaga y el
+  mapa vuelve al norte. En el 3D en vivo fijar la brújula desactiva el giro con
+  el rumbo de cada tramo; arrastrar el mapa la desactiva. El sensor se escucha
+  con `deviceorientationabsolute` (respaldo `webkitCompassHeading`); si el
+  WebView no reporta datos, avisa con un toast. En el vuelo de ruta se pausa el
+  vuelo al activarla. En 2D no se muestra (Leaflet es siempre norte-arriba).
 - Más zonas a futuro: descarga por `AndroidBridge.downloadMapZone` desde
   Firebase Hosting (`https://trailgrip-cfe90.web.app/maps/*.pmtiles`).
 
@@ -191,9 +195,14 @@ service cloud.firestore {
   JPEG coloreados por altitud (`assets/tint`, solo 1 MB: verde abajo, ocre y
   piedra arriba) que se pintan como capa raster bajo el relieve. Así la montaña
   se lee de un vistazo, no solo por sombras.
-- Limitaciones: sin etiquetas de nombres (no hay glifos offline), sin edificios
-  3D, y fuera de las 5 zonas el fondo es online sin terreno. El motor 3D añade
-  ~850 KB al APK (b11: ~54 MB).
+- Limitaciones: sin edificios 3D, y fuera de las 5 zonas el fondo es online sin
+  terreno. El motor 3D añade ~850 KB al APK.
+- **Nombres de calles y lugares (b16)**: capas `symbol` sobre el PMTiles de la
+  zona en los tres modos (Mapa, Satélite, Relieve). Los glifos (Noto Sans,
+  rangos 0–255 y 256–511, ~204 KB) van empaquetados en `assets/glyphs`, así que
+  las etiquetas funcionan sin conexión: calles desde z14 y ciudades/pueblos
+  desde z10. En 2D las etiquetas las dibuja protomaps-leaflet con las fuentes
+  del sistema (sin descargas).
 - **3D en vivo (desde b13)**: el mapa a pantalla completa de la grabación tiene
   un botón **3D** (también en el minimapa de la pantalla Grabar) que monta
   MapLibre con el relieve de la zona y va dibujando el trazo conforme llega el

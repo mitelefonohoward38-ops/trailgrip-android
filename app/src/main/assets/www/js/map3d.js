@@ -14,6 +14,8 @@ let m3PinVuelo = null;
 let m3Protocolo = false;
 let m3UltimoTrazo = 0;
 let m3Seguir = true;
+let m3BrujulaActiva = false;
+let m3BrujulaSensor = null;
 
 const M3_DURACION = 26; // segundos de vuelo a 1x
 const DEM_MAXZOOM = { avila: 12, merida: 11, pittier: 11, margarita: 11, roraima: 11 };
@@ -31,6 +33,14 @@ function demBase(zoneId) {
 function tintBase(zoneId) {
   if (typeof window !== "undefined" && window.MOCK_TINT_BASE) return window.MOCK_TINT_BASE + zoneId;
   return location.origin + "/assets/tint/" + zoneId;
+}
+
+/* Glifos de texto (Noto Sans) empaquetados para etiquetas offline. */
+function glifosUrl() {
+  if (typeof window !== "undefined" && window.MOCK_GLYPHS_BASE) {
+    return window.MOCK_GLYPHS_BASE + "{fontstack}/{range}.pbf";
+  }
+  return location.origin + "/assets/glyphs/{fontstack}/{range}.pbf";
 }
 
 function registrarProtocolo3D() {
@@ -210,7 +220,72 @@ function estilo3D(zona) {
   }
 
   const estilo = { version: 8, sources, layers };
+
   if (zona) {
+    /* Etiquetas de calles y lugares en todos los modos (se dibujan encima del
+       mapa, del satélite o del relieve). Los glifos van empaquetados. */
+    estilo.glyphs = glifosUrl();
+    sources.etiquetas = {
+      type: "vector",
+      url: "pmtiles://" + zoneUrl(zona.id),
+      attribution: "&copy; OpenStreetMap"
+    };
+    layers.push(
+      {
+        id: "nombres-calles",
+        type: "symbol",
+        source: "etiquetas",
+        "source-layer": "roads",
+        minzoom: 14,
+        filter: [
+          "in",
+          ["get", "kind"],
+          ["literal", ["highway", "major_road", "medium_road", "minor_road", "service_road", "path", "track"]]
+        ],
+        layout: {
+          "symbol-placement": "line",
+          "symbol-spacing": 240,
+          "text-field": ["coalesce", ["get", "name2"], ["get", "name"]],
+          "text-font": ["noto-sans"],
+          "text-size": ["interpolate", ["linear"], ["zoom"], 14, 9.5, 16, 12],
+          "text-letter-spacing": 0.08,
+          "text-max-angle": 35
+        },
+        paint: {
+          "text-color": "#d9e0c8",
+          "text-halo-color": "#07110C",
+          "text-halo-width": 1.3,
+          "text-halo-blur": 0.5
+        }
+      },
+      {
+        id: "nombres-lugares",
+        type: "symbol",
+        source: "etiquetas",
+        "source-layer": "places",
+        minzoom: 10,
+        filter: ["has", "name"],
+        layout: {
+          "text-field": ["coalesce", ["get", "name2"], ["get", "name"]],
+          "text-font": ["noto-sans"],
+          "text-size": [
+            "match",
+            ["get", "kind"],
+            "city", 14,
+            "state_capital", 14,
+            "town", 12,
+            "village", 11,
+            10.5
+          ],
+          "text-max-width": 9
+        },
+        paint: {
+          "text-color": "#EDE7D9",
+          "text-halo-color": "#07110C",
+          "text-halo-width": 1.4
+        }
+      }
+    );
     estilo.terrain = { source: "dem", exaggeration: 1.4 };
     estilo.fog = { range: [0.6, 9], color: "#0b1a13", "horizon-blend": 0.12 };
   }
@@ -218,7 +293,53 @@ function estilo3D(zona) {
 }
 
 /* ---------- Brújula ---------- */
-/* Aguja que gira con el rumbo del mapa; al pulsarla, apunta al norte. */
+/* Aguja que gira con el rumbo del mapa; al pulsarla se activa la brújula
+   interactiva: el sensor del teléfono orienta el mapa (tu rumbo queda arriba)
+   y la aguja apunta al norte real. Otro toque la apaga. */
+function engancharSensorRumbo(callback) {
+  let suave = null;
+  let sinDatos = 0;
+
+  const aplicar = (bruto) => {
+    if (bruto == null || !isFinite(bruto)) return;
+    if (suave == null) {
+      suave = bruto;
+    } else {
+      const delta = ((bruto - suave + 540) % 360) - 180;
+      if (Math.abs(delta) < 1.5) return;
+      suave = (suave + delta * 0.45 + 360) % 360;
+    }
+    sinDatos = 0;
+    callback(suave);
+  };
+
+  const manejar = (e) => {
+    let h = null;
+    if (e && typeof e.webkitCompassHeading === "number" && isFinite(e.webkitCompassHeading)) {
+      h = e.webkitCompassHeading;
+    } else if (e && e.absolute === true && typeof e.alpha === "number" && isFinite(e.alpha)) {
+      h = (360 - e.alpha) % 360;
+    }
+    aplicar(h);
+  };
+
+  window.addEventListener("deviceorientationabsolute", manejar, true);
+  window.addEventListener("deviceorientation", manejar, true);
+  const vigia = setInterval(() => {
+    sinDatos += 1;
+    if (sinDatos >= 4) {
+      clearInterval(vigia);
+      showToast("Este teléfono no reporta la brújula al WebView.");
+    }
+  }, 900);
+
+  return () => {
+    clearInterval(vigia);
+    window.removeEventListener("deviceorientationabsolute", manejar, true);
+    window.removeEventListener("deviceorientation", manejar, true);
+  };
+}
+
 function montarBrujula(mapa, boton) {
   if (!mapa || !boton) return;
   const aguja = boton.querySelector(".aguja");
@@ -237,6 +358,29 @@ function norte3D() {
   /* Salto directo: easeTo a veces no completa el giro, y el norte debe
      responder siempre al primer toque. */
   m3Map.jumpTo({ bearing: 0 });
+}
+
+/* Brújula interactiva en el vuelo 3D: el sensor del teléfono manda. */
+function alternarBrujula3D() {
+  if (!m3Map) return;
+  if (m3BrujulaActiva) {
+    m3BrujulaActiva = false;
+    if (m3BrujulaSensor) m3BrujulaSensor();
+    m3BrujulaSensor = null;
+    m3Map.jumpTo({ bearing: 0 });
+    showToast("Brújula interactiva apagada.");
+    return;
+  }
+  if (m3Jugando) toggleVuelo3D();
+  m3BrujulaActiva = true;
+  m3Seguir = true;
+  mostrarBotonSeguir3D(false);
+  const mapa = m3Map;
+  m3BrujulaSensor = engancharSensorRumbo((h) => {
+    if (!m3Map || m3Map !== mapa || !m3BrujulaActiva) return;
+    m3Map.jumpTo({ bearing: h });
+  });
+  showToast("Brújula interactiva: gira el teléfono y el mapa te acompaña.");
 }
 
 function agregarPin3D(p, color, tamano) {  const el = document.createElement("div");
@@ -527,6 +671,11 @@ function seguir3D() {
 
 function toggleVuelo3D() {
   if (!m3Map) return;
+  if (m3BrujulaActiva) {
+    m3BrujulaActiva = false;
+    if (m3BrujulaSensor) m3BrujulaSensor();
+    m3BrujulaSensor = null;
+  }
   if (m3Jugando) {
     m3Jugando = false;
     if (m3Frame) cancelAnimationFrame(m3Frame);
@@ -591,6 +740,9 @@ function closeMap3D() {
   m3Frame = null;
   m3Seguir = true;
   mostrarBotonSeguir3D(false);
+  m3BrujulaActiva = false;
+  if (m3BrujulaSensor) m3BrujulaSensor();
+  m3BrujulaSensor = null;
   destruirMapa3D();
   $("map3d-fs").classList.add("hidden");
 }

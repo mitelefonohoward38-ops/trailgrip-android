@@ -7,6 +7,8 @@ let r3Seguir = true;
 let r3Pts = [];
 let r3UltimoPintado = 0;
 let r3NorteFijo = false;
+let r3BrujulaActiva = false;
+let r3BrujulaSensor = null;
 
 const R3_ZOOM = 14.2;
 const R3_PITCH = 60;
@@ -212,6 +214,9 @@ function detener3DEnVivo() {
   r3Pts = [];
   r3UltimoPintado = 0;
   r3NorteFijo = false;
+  r3BrujulaActiva = false;
+  if (r3BrujulaSensor) r3BrujulaSensor();
+  r3BrujulaSensor = null;
   const caja = $("live3d");
   if (caja) caja.classList.add("hidden");
   const holder = $("map-fs-holder");
@@ -259,6 +264,29 @@ function norte3DEnVivo() {
   r3NorteFijo = true;
   /* Salto directo al norte (easeTo a veces no completa el giro). */
   r3Map.jumpTo({ bearing: 0 });
+}
+
+/* Brújula interactiva durante la grabación: el sensor del teléfono orienta
+   el mapa (tu rumbo queda arriba). Otro toque en la brújula la apaga. */
+function alternarBrujulaEnVivo() {
+  if (!r3Map) return;
+  if (r3BrujulaActiva) {
+    r3BrujulaActiva = false;
+    if (r3BrujulaSensor) r3BrujulaSensor();
+    r3BrujulaSensor = null;
+    r3NorteFijo = false;
+    r3Map.jumpTo({ bearing: 0 });
+    showToast("Brújula interactiva apagada.");
+    return;
+  }
+  r3BrujulaActiva = true;
+  r3NorteFijo = true;
+  const mapa = r3Map;
+  r3BrujulaSensor = engancharSensorRumbo((h) => {
+    if (!r3Map || r3Map !== mapa || !r3BrujulaActiva) return;
+    r3Map.jumpTo({ bearing: h });
+  });
+  showToast("Brújula interactiva: gira el teléfono y el mapa te acompaña.");
 }
 
 function seguirEn3D() {
