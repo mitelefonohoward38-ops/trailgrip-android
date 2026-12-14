@@ -1,4 +1,4 @@
-﻿plugins {
+plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("com.google.gms.google-services")
@@ -12,8 +12,8 @@ android {
         applicationId = "com.trailgrip.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 11
-        versionName = "0.1-dev b11"
+        versionCode = 12
+        versionName = "0.1-dev b12"
     }
 
     buildTypes {
@@ -37,7 +37,7 @@ android {
     }
 
     androidResources {
-        // Los mapas PMTiles se sirven por rangos, asÃ­ que no deben comprimirse.
+        // Los mapas PMTiles se sirven por rangos, así que no deben comprimirse.
         noCompress += "pmtiles"
     }
 }
@@ -66,4 +66,5 @@ dependencies {
     implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.0")
 }
+
 

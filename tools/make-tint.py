@@ -1,8 +1,8 @@
-﻿"""Genera teselas de color por altitud (tintes hipsomÃ©tricos) a partir del DEM.
+"""Genera teselas de color por altitud (tintes hipsométricos) a partir del DEM.
 
 Lee los tiles Terrarium de `assets/dem` y escribe PNGs coloreados en
 `assets/tint`, con el mismo z/x/y. MapLibre los pinta como capa raster debajo
-del relieve (hillshade), asÃ­ la montaÃ±a se lee: verde abajo, ocre arriba.
+del relieve (hillshade), así la montaña se lee: verde abajo, ocre arriba.
 
 Uso: python tools/make-tint.py
 """
@@ -69,8 +69,8 @@ def main():
             total_out += procesar(ruta_in, ruta_out)
             cuenta += 1
             if cuenta % 50 == 0:
-                print(f"  {cuenta} Â· {total_out / 1024 / 1024:.1f} MB generados")
-    print(f"Listo: {cuenta} teselas Â· DEM {total_in / 1024 / 1024:.1f} MB "
+                print(f"  {cuenta} · {total_out / 1024 / 1024:.1f} MB generados")
+    print(f"Listo: {cuenta} teselas · DEM {total_in / 1024 / 1024:.1f} MB "
           f"-> tintes {total_out / 1024 / 1024:.1f} MB")
 
 

@@ -12,6 +12,7 @@ let m3UltimoTs = 0;
 let m3Zona = null;
 let m3PinVuelo = null;
 let m3Protocolo = false;
+let m3UltimoTrazo = 0;
 
 const M3_DURACION = 26; // segundos de vuelo a 1x
 const DEM_MAXZOOM = { avila: 12, merida: 11, pittier: 11, margarita: 11, roraima: 11 };
@@ -258,17 +259,32 @@ function montarMapa3D() {
         geometry: { type: "LineString", coordinates: coords }
       }
     });
+    m3Map.addSource("ruta-avance", {
+      type: "geojson",
+      data: {
+        type: "Feature",
+        properties: {},
+        geometry: { type: "LineString", coordinates: coords.slice(0, 1) }
+      }
+    });
+    m3Map.addLayer({
+      id: "ruta-completa",
+      type: "line",
+      source: "ruta",
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: { "line-color": "#8FAE80", "line-width": 3, "line-opacity": 0.4 }
+    });
     m3Map.addLayer({
       id: "ruta-borde",
       type: "line",
-      source: "ruta",
+      source: "ruta-avance",
       layout: { "line-join": "round", "line-cap": "round" },
       paint: { "line-color": "#07110C", "line-width": 9, "line-opacity": 0.7 }
     });
     m3Map.addLayer({
       id: "ruta-linea",
       type: "line",
-      source: "ruta",
+      source: "ruta-avance",
       layout: { "line-join": "round", "line-cap": "round" },
       paint: { "line-color": "#C6F24E", "line-width": 4.5 }
     });
@@ -297,6 +313,7 @@ function montarMapa3D() {
     const vel = $("m3d-vel");
     if (vel) vel.textContent = "1x";
     actualizarProgreso3D();
+    actualizarTrazo3D(true);
     actualizarBoton3D();
     setTimeout(() => { if (m3Map) m3Map.resize(); }, 300);
   });
@@ -321,9 +338,50 @@ function punto3D(p) {
   return { lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + (b.lon - a.lon) * f };
 }
 
+/* Tramo ya recorrido hasta p (0..1) en formato [lon, lat] para MapLibre. */
+function tramo3DHasta(p) {
+  if (!m3Pts.length) return [];
+  if (!m3Total || p <= 0) return [[m3Pts[0].lon, m3Pts[0].lat]];
+  const objetivo = Math.max(0, Math.min(1, p)) * m3Total;
+  let lo = 0;
+  let hi = m3Acum.length - 1;
+  while (lo < hi) {
+    const medio = (lo + hi) >> 1;
+    if (m3Acum[medio] < objetivo) lo = medio + 1;
+    else hi = medio;
+  }
+  const salida = [];
+  for (let i = 0; i < lo; i++) salida.push([m3Pts[i].lon, m3Pts[i].lat]);
+  if (lo > 0) {
+    const a = m3Pts[lo - 1];
+    const b = m3Pts[lo];
+    const tramo = m3Acum[lo] - m3Acum[lo - 1] || 1;
+    const f = (objetivo - m3Acum[lo - 1]) / tramo;
+    salida.push([a.lon + (b.lon - a.lon) * f, a.lat + (b.lat - a.lat) * f]);
+  }
+  return salida;
+}
+
+function actualizarTrazo3D(forzar) {
+  if (!m3Map) return;
+  const ahora = performance.now();
+  if (!forzar && m3Prog < 1 && ahora - m3UltimoTrazo < 70) return;
+  try {
+    const src = m3Map.getSource("ruta-avance");
+    if (!src) return;
+    src.setData({
+      type: "Feature",
+      properties: {},
+      geometry: { type: "LineString", coordinates: tramo3DHasta(m3Prog) }
+    });
+    m3UltimoTrazo = ahora;
+  } catch (e) {}
+}
+
 function actualizarProgreso3D() {
   const pos = punto3D(m3Prog);
   if (m3PinVuelo && pos) m3PinVuelo.setLngLat([pos.lon, pos.lat]);
+  actualizarTrazo3D(false);
   const pct = Math.round(m3Prog * 100);
   const barra = $("m3d-barra");
   const texto = $("m3d-pct");
@@ -376,7 +434,10 @@ function toggleVuelo3D() {
     actualizarBoton3D();
     return;
   }
-  if (m3Prog >= 1) m3Prog = 0;
+  if (m3Prog >= 1) {
+    m3Prog = 0;
+    actualizarTrazo3D(true);
+  }
   m3Jugando = true;
   m3UltimoTs = 0;
   actualizarBoton3D();
@@ -391,6 +452,7 @@ function reiniciar3D() {
   m3Prog = 0;
   m3UltimoTs = 0;
   actualizarProgreso3D();
+  actualizarTrazo3D(true);
   actualizarBoton3D();
   if (m3Pts.length) {
     const bounds = new maplibregl.LngLatBounds();

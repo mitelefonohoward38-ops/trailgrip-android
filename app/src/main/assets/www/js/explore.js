@@ -3,6 +3,7 @@
 let rmMap = null;
 let rmTiles = null;
 let rmLine = null;
+let rmAvance = null;
 let rmFly = null;
 let rmPts = [];
 let rmAcum = [];
@@ -107,9 +108,17 @@ function montarMapaRuta(pts) {
   }
 
   rmLine = L.polyline(pts.map((p) => [p.lat, p.lon]), {
+    color: "#7C9A6E",
+    weight: 3,
+    opacity: 0.45,
+    lineJoin: "round",
+    lineCap: "round"
+  }).addTo(rmMap);
+
+  rmAvance = L.polyline(tramoHasta(0), {
     color: "#C6F24E",
-    weight: 4,
-    opacity: 0.92,
+    weight: 4.5,
+    opacity: 0.95,
     lineJoin: "round",
     lineCap: "round"
   }).addTo(rmMap);
@@ -165,9 +174,35 @@ function puntoEnRuta(p) {
   return { lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + (b.lon - a.lon) * f };
 }
 
+/* Devuelve el tramo ya recorrido hasta el progreso p (0..1), para dibujar
+   la ruta poco a poco en vez de mostrarla completa desde el inicio. */
+function tramoHasta(p) {
+  if (!rmPts.length) return [];
+  if (!rmTotal || p <= 0) return [[rmPts[0].lat, rmPts[0].lon]];
+  const objetivo = Math.max(0, Math.min(1, p)) * rmTotal;
+  let lo = 0;
+  let hi = rmAcum.length - 1;
+  while (lo < hi) {
+    const medio = (lo + hi) >> 1;
+    if (rmAcum[medio] < objetivo) lo = medio + 1;
+    else hi = medio;
+  }
+  const salida = [];
+  for (let i = 0; i < lo; i++) salida.push([rmPts[i].lat, rmPts[i].lon]);
+  if (lo > 0) {
+    const a = rmPts[lo - 1];
+    const b = rmPts[lo];
+    const tramo = rmAcum[lo] - rmAcum[lo - 1] || 1;
+    const f = (objetivo - rmAcum[lo - 1]) / tramo;
+    salida.push([a.lat + (b.lat - a.lat) * f, a.lon + (b.lon - a.lon) * f]);
+  }
+  return salida;
+}
+
 function actualizarProgresoRuta() {
   const pos = puntoEnRuta(rmProgreso);
   if (rmFly && pos) rmFly.setLatLng([pos.lat, pos.lon]);
+  if (rmAvance) rmAvance.setLatLngs(tramoHasta(rmProgreso));
   const pct = Math.round(rmProgreso * 100);
   const barra = $("rm-barra");
   const texto = $("rm-pct");
@@ -266,6 +301,7 @@ function destruirMapaRuta() {
   rmMap = null;
   rmTiles = null;
   rmLine = null;
+  rmAvance = null;
   rmFly = null;
   const el = $("route-map");
   if (el && el._leaflet_id !== undefined) delete el._leaflet_id;
