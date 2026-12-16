@@ -2,7 +2,7 @@
 
 App de senderismo para Android (WebView + GPS) enfocada en lo que otras apps
 cobran: rutas ilimitadas, grabación GPS sin conexión, diario y estadísticas.
-Versión en desarrollo: **0.1-dev b20** (APK instalable).
+Versión en desarrollo: **0.1-dev b21** (APK instalable).
 
 Repositorio: https://github.com/mitelefonohoward38-ops/trailgrip-android (privado)
 
@@ -213,6 +213,18 @@ service cloud.firestore {
   En 3D lo mismo (b18): ruta completa en `#B7C9A6` a 4–6 px al 95 %; el tramo
   avanzado crece de 5,5 a 8 px con borde oscuro de 10–14 px al 85 %, según el
   zoom. Se aplica igual al trazo en vivo del 3D de grabación.
+
+## Catálogo llenado por la comunidad (desde b21)
+
+- Se retiraron las 7 rutas de ejemplo con datos de relleno (distancias,
+  reseñas y POI sin verificar). El catálogo lo llenan los usuarios:
+  **grabando rutas**, **importando GPX** o **canjeando códigos**.
+- Queda una única semilla: **El Ávila · Sabas Nieves**, con trazo verificado
+  (OSM + DEM) y ficha corregida; es la demo de la app. Sin reseñas
+  inventadas: la tarjeta la marca "Verificada".
+- Pantalla Rutas con catálogo vacío muestra onboarding con tres acciones:
+  Grabar / Importar GPX / Canjear código. El selector de ruta de Grabar se
+  oculta si no hay rutas. Inicio muestra estado vacío en "Rutas cerca".
 
 ## Vista 3D: retirada (b20)
 

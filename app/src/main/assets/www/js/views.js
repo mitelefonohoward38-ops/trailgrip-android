@@ -15,7 +15,9 @@ function routeCard(r) {
   const fav = favorites.has(r.id);
   const etiqueta = r.custom
     ? `<span class="text-[10px] text-lime flex items-center gap-0.5 shrink-0"><i data-lucide="footprints" class="w-3 h-3"></i>Tuya</span>`
-    : `<span class="text-[10px] text-sand flex items-center gap-0.5 shrink-0"><i data-lucide="star" class="w-3 h-3 fill-current"></i>${r.rating.toFixed(1)}</span>`;
+    : r.rating
+      ? `<span class="text-[10px] text-sand flex items-center gap-0.5 shrink-0"><i data-lucide="star" class="w-3 h-3 fill-current"></i>${r.rating.toFixed(1)}</span>`
+      : `<span class="text-[10px] text-mint flex items-center gap-0.5 shrink-0"><i data-lucide="map" class="w-3 h-3"></i>Verificada</span>`;
   return `
     <article class="card overflow-hidden group cursor-pointer hover:border-lime/40 transition" onclick="openRoute('${r.id}')">
       <div class="relative h-40">
@@ -44,8 +46,12 @@ function routeCard(r) {
 
 /* ---------- Inicio ---------- */
 function renderHome() {
-  const featured = getRoute("avila") || ROUTES[0];
-  $("hero-cover").innerHTML = coverSvg(featured);
+  const featured = getRoute("avila") || ROUTES[0] || null;
+  if (featured) {
+    $("hero-cover").innerHTML = coverSvg(featured);
+  } else {
+    $("hero-cover").innerHTML = `<div class="w-full h-full bg-forest-card flex items-center justify-center"><i data-lucide="mountain" class="w-10 h-10 text-forest-border"></i></div>`;
+  }
 
   const s = statsFromHikes();
   $("home-stats").innerHTML = `
@@ -53,8 +59,15 @@ function renderHome() {
     <div class="stat-tile"><span class="stat-label">Desnivel +</span><span class="text-base font-extrabold num">${fmtElev(s.gain)}</span></div>
     <div class="stat-tile"><span class="stat-label">Salidas</span><span class="text-base font-extrabold num">${s.count}</span></div>`;
 
-  const near = [...ROUTES].sort((a, b) => b.pop - a.pop).slice(0, 3);
-  $("home-near").innerHTML = near.map(routeCard).join("");
+  const near = [...allRoutes()].sort((a, b) => (b.pop || 0) - (a.pop || 0)).slice(0, 3);
+  $("home-near").innerHTML = near.length
+    ? near.map(routeCard).join("")
+    : `<div class="col-span-full card p-5 text-center space-y-2">
+        <i data-lucide="map-plus" class="w-6 h-6 text-lime mx-auto"></i>
+        <p class="text-sm font-extrabold">Aún no hay rutas en tu catálogo</p>
+        <p class="text-[11px] text-gray-500">Graba la primera, importa un GPX o canjea un código.</p>
+        <button onclick="switchTab('routes')" class="text-[11px] font-bold text-lime mt-1">Ir a Rutas</button>
+      </div>`;
 
   const last = sortedHikes()[0];
   $("home-last-wrap").innerHTML = last
@@ -102,6 +115,22 @@ function renderRoutes() {
   if (count) count.textContent = `${list.length} ${list.length === 1 ? "ruta encontrada" : "rutas encontradas"}`;
   const grid = $("routes-grid");
   if (!grid) return;
+  if (!allRoutes().length && routeFilter === "all" && !($("route-search") ? $("route-search").value : "")) {
+    /* Catálogo vacío: el contenido lo llenan los usuarios. */
+    if (count) count.textContent = "";
+    grid.innerHTML = `<div class="col-span-full card p-8 text-center space-y-3">
+      <i data-lucide="map-plus" class="w-7 h-7 text-lime mx-auto"></i>
+      <p class="text-sm font-extrabold">Tu catálogo está esperando sus primeras rutas</p>
+      <p class="text-[11px] text-gray-500 leading-relaxed">Llénalo tú: graba una salida, importa un GPX que ya tengas o canjea el código que te pasó otro caminante.</p>
+      <div class="flex flex-col gap-2 pt-1">
+        <button onclick="switchTab('record')" class="bg-lime text-forest-base font-extrabold py-3 rounded-xl text-xs">Grabar una ruta</button>
+        <button onclick="importarGpx()" class="bg-forest-base hover:bg-forest-soft border border-forest-border text-gray-300 font-bold py-3 rounded-xl text-xs">Importar GPX</button>
+        <button onclick="openCanje()" class="bg-forest-base hover:bg-forest-soft border border-forest-border text-gray-300 font-bold py-3 rounded-xl text-xs">Canjear un código</button>
+      </div>
+    </div>`;
+    callIcons();
+    return;
+  }
   if (!list.length) {
     grid.innerHTML = `<div class="col-span-full card p-8 text-center space-y-2">
       <i data-lucide="search-x" class="w-7 h-7 text-gray-600 mx-auto"></i>
@@ -123,8 +152,16 @@ function clearRouteSearch() {
   renderRoutes();
 }
 
-function resetRouteFilters() {
-  routeFilter = "all";
+/* Oculta el selector de ruta en Grabar si el catálogo está vacío. */
+function actualizarSelectorRutas() {
+  const select = $("record-route-select");
+  if (!select) return;
+  const vacio = allRoutes().length === 0;
+  const caja = select.parentElement;
+  if (caja) caja.classList.toggle("hidden", vacio);
+}
+
+function resetRouteFilters() {  routeFilter = "all";
   clearRouteSearch();
   document.querySelectorAll("#diff-chips button").forEach((b) => b.classList.toggle("active", b.dataset.diff === "all"));
   const sort = $("route-sort");

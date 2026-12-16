@@ -679,6 +679,7 @@ function resetRecording() {
 }
 
 function syncRecordUI() {
+  if (typeof actualizarSelectorRutas === "function") actualizarSelectorRutas();
   const idle = $("record-idle");
   const live = $("record-live");
   const finished = $("record-finished");
