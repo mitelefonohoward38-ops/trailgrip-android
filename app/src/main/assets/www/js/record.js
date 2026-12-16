@@ -674,6 +674,7 @@ function resetRecording() {
   rec.minAlt = null;
   rec.profile = [];
   rec.accuracy = null;
+  detener3DEnVivo();
   destroyLiveMap();
   syncRecordUI();
 }
@@ -720,6 +721,10 @@ function syncRecordUI() {
 }
 
 function centrarMapa() {
+  if (r3Activo()) {
+    seguirEn3D();
+    return;
+  }
   liveMapSeguir = true;
   if (!liveMap) return;
   if (!rec.points.length) {
@@ -748,6 +753,7 @@ function toggleMapFull() {
     el.classList.add("h-full");
     overlay.classList.remove("hidden");
   } else {
+    detener3DEnVivo();
     const shell = $("map-shell");
     shell.insertBefore(el, shell.firstChild);
     el.classList.add("h-72");
@@ -1115,6 +1121,7 @@ function updateMap(point) {
   } else if (liveMapSeguir && !seguirPunto(point)) {
     liveMap.panTo([point.lat, point.lon], { animate: false });
   }
+  actualizar3DEnVivo(point);
 }
 
 function destroyLiveMap() {

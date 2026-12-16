@@ -138,6 +138,10 @@ class MainActivity : AppCompatActivity() {
     private val assetLoader by lazy {
         WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .addPathHandler(
+                "/relieve/",
+                WebViewAssetLoader.InternalStoragePathHandler(this, File(filesDir, "relieve"))
+            )
             .build()
     }
 
@@ -420,6 +424,10 @@ class MainActivity : AppCompatActivity() {
     // ================= MAPAS OFFLINE =================
 
     private fun directorioZonas(): File = File(filesDir, "maps")
+
+    /* Relieve 3D (DEM Terrarium) descargado por zona. Se sirve al WebView en
+       https://appassets.androidplatform.net/relieve/<zona>/<z>/<x>/<y>.png */
+    private fun directorioRelieve(): File = File(filesDir, "relieve")
 
     // ================= NUBE =================
     private fun cargarNube() {
@@ -1138,6 +1146,157 @@ class MainActivity : AppCompatActivity() {
                 File(directorioZonas(), "$id.pmtiles").delete()
             } catch (e: Exception) {
                 Log.w(TAG, "No se pudo liberar la zona", e)
+            }
+        }
+
+        // ---- Relieve 3D (DEM Terrarium de AWS) por zona ----
+
+        @JavascriptInterface
+        fun demBaseUrl(): String = "https://appassets.androidplatform.net/relieve"
+
+        @JavascriptInterface
+        fun listDemZones(): String {
+            val lista = JSONArray()
+            val dir = directorioRelieve()
+            if (dir.exists()) {
+                dir.listFiles()?.forEach { carpeta ->
+                    if (carpeta.isDirectory && File(carpeta, "manifest.json").exists()) {
+                        lista.put(carpeta.name)
+                    }
+                }
+            }
+            return lista.toString()
+        }
+
+        private fun borrarRecursivo(archivo: File) {
+            try {
+                if (archivo.isDirectory) archivo.listFiles()?.forEach { borrarRecursivo(it) }
+                archivo.delete()
+            } catch (e: Exception) {
+            }
+        }
+
+        private fun avisarProgresoDem(id: String, pct: Int) {
+            llamarJs(
+                "window.onDemProgress",
+                JSONObject().apply {
+                    put("id", id)
+                    put("pct", pct)
+                }.toString()
+            )
+        }
+
+        private fun avisarDemListo(id: String, ok: Boolean, mensaje: String) {
+            llamarJs(
+                "window.onDemReady",
+                JSONObject().apply {
+                    put("id", id)
+                    put("ok", ok)
+                    put("mensaje", mensaje)
+                }.toString()
+            )
+        }
+
+        @JavascriptInterface
+        fun downloadDem(id: String, tilesJson: String) {
+            if (!id.matches(Regex("[a-z0-9_]{1,40}"))) {
+                avisarDemListo(id, false, "Zona no válida.")
+                return
+            }
+            val teselas = try {
+                val arreglo = JSONArray(tilesJson)
+                List(arreglo.length()) { arreglo.getString(it) }
+            } catch (e: Exception) {
+                avisarDemListo(id, false, "Lista de relieve no válida.")
+                return
+            }
+            if (teselas.isEmpty()) {
+                avisarDemListo(id, false, "Zona sin relieve que descargar.")
+                return
+            }
+            Thread {
+                val raiz = directorioRelieve()
+                if (!raiz.exists()) raiz.mkdirs()
+                val temporal = File(raiz, "$id.tmp")
+                val destino = File(raiz, id)
+                borrarRecursivo(temporal)
+                if (!temporal.mkdirs()) {
+                    avisarDemListo(id, false, "No hay espacio para guardar el relieve.")
+                    return@Thread
+                }
+                try {
+                    var bytes = 0L
+                    var hechas = 0
+                    var ultimoAviso = 0L
+                    val base = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium"
+                    for (tesela in teselas) {
+                        val partes = tesela.split("/")
+                        if (partes.size != 3 ||
+                            !Regex("\\d{1,2}").matches(partes[0]) ||
+                            !Regex("\\d{1,7}").matches(partes[1]) ||
+                            !Regex("\\d{1,7}\\.png").matches(partes[2])
+                        ) {
+                            throw IllegalStateException("Tesela no válida")
+                        }
+                        val archivo = File(temporal, tesela)
+                        archivo.parentFile?.mkdirs()
+                        val conexion = URL("$base/$tesela").openConnection() as HttpURLConnection
+                        conexion.connectTimeout = 15000
+                        conexion.readTimeout = 20000
+                        conexion.requestMethod = "GET"
+                        try {
+                            conexion.inputStream.use { entrada ->
+                                FileOutputStream(archivo).use { salida ->
+                                    val bufer = ByteArray(16 * 1024)
+                                    while (true) {
+                                        val n = entrada.read(bufer)
+                                        if (n < 0) break
+                                        salida.write(bufer, 0, n)
+                                        bytes += n
+                                    }
+                                }
+                            }
+                        } finally {
+                            try { conexion.disconnect() } catch (e: Exception) {}
+                        }
+                        if (!archivo.exists() || archivo.length() <= 0L) {
+                            throw IllegalStateException("Tesela vacía")
+                        }
+                        hechas++
+                        val ahora = System.currentTimeMillis()
+                        if (ahora - ultimoAviso > 180 || hechas == teselas.size) {
+                            ultimoAviso = ahora
+                            avisarProgresoDem(id, ((hechas * 100) / teselas.size).coerceAtMost(99))
+                        }
+                    }
+                    val manifiesto = JSONObject().apply {
+                        put("id", id)
+                        put("tiles", teselas.size)
+                        put("bytes", bytes)
+                        put("encoding", "terrarium")
+                        put("downloadedAt", System.currentTimeMillis())
+                    }
+                    File(temporal, "manifest.json").writeText(manifiesto.toString(), Charsets.UTF_8)
+                    borrarRecursivo(destino)
+                    if (!temporal.renameTo(destino)) {
+                        throw IllegalStateException("No se pudo guardar el relieve")
+                    }
+                    avisarDemListo(id, true, "")
+                } catch (e: Exception) {
+                    borrarRecursivo(temporal)
+                    Log.w(TAG, "Descarga de relieve falló", e)
+                    avisarDemListo(id, false, "No se pudo descargar el relieve. Revisa tu conexión.")
+                }
+            }.start()
+        }
+
+        @JavascriptInterface
+        fun deleteDem(id: String) {
+            if (!id.matches(Regex("[a-z0-9_]{1,40}"))) return
+            try {
+                borrarRecursivo(File(directorioRelieve(), id))
+            } catch (e: Exception) {
+                Log.w(TAG, "No se pudo liberar el relieve", e)
             }
         }
 

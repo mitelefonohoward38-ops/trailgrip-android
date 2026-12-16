@@ -148,4 +148,16 @@ function recargarBaseActiva() {
     const nota = $("rm-nota");
     if (nota) nota.textContent = base.nota;
   }
+
+  /* Vista 3D del explorador (también mientras está cargando) */
+  if (typeof reestilar3D === "function") {
+    const caja3d = $("map3d-fs");
+    if (caja3d && !caja3d.classList.contains("hidden")) reestilar3D();
+  }
+
+  /* 3D en vivo durante la grabación (también mientras está cargando) */
+  const live3d = $("live3d");
+  if (live3d && !live3d.classList.contains("hidden") && typeof r3Reestilar === "function") {
+    r3Reestilar();
+  }
 }

@@ -2,7 +2,7 @@
 
 App de senderismo para Android (WebView + GPS) enfocada en lo que otras apps
 cobran: rutas ilimitadas, grabación GPS sin conexión, diario y estadísticas.
-Versión en desarrollo: **0.1-dev b21** (APK instalable).
+Versión en desarrollo: **0.1-dev b22** (APK instalable).
 
 Repositorio: https://github.com/mitelefonohoward38-ops/trailgrip-android (privado)
 
@@ -226,16 +226,57 @@ service cloud.firestore {
   Grabar / Importar GPX / Canjear código. El selector de ruta de Grabar se
   oculta si no hay rutas. Inicio muestra estado vacío en "Rutas cerca".
 
-## Vista 3D: retirada (b20)
+## Vista 3D con relieve descargable (b22)
 
-- Se quitó el 3D completo (MapLibre, DEM Terrarium, tintes, glifos, `map3d.js`
-  y `record3d.js`, ~23 MB del APK). Motivos: peso de descarga, batería y
-  estabilidad en teléfonos gama media; un solo motor de mapas (Leaflet) para
-  toda la app.
-- Sobrevive la vista **Relieve 2D** (teselas sombreadas, `assets/relief`,
-  4 MB) y el **vuelo por la ruta en 2D** con la flecha de rumbo.
-- El código 3D está en el historial de git (hasta b19) por si se reintroduce
-  con un modo ligero o bajo demanda.
+El 3D volvió (retirado en b20 por peso) con un enfoque más ligero y gratis:
+
+- **Motor**: **MapLibre GL JS 4.7.1** vendorizado (`vendor/maplibre-gl.js`,
+  ~800 KB junto con `vendor/pmtiles.js`; el APK pasa de 40,0 a 40,3 MB). Sin
+  Mapbox ni claves: todo gratis con atribución visible.
+- **Mapa 3D online (modo Mapa)**: se descarga el estilo **Liberty de
+  OpenFreeMap** (datos de **OpenStreetMap**, vectorial, 43 KB, CORS abierto y
+  cacheado en memoria) y se le inyecta el relieve, el sombreado (hillshade
+  antes de las capas de carreteras) y un cielo con atmósfera (MapLibre 4 usa la
+  propiedad raíz `sky`, no capas `sky`). Vuelo con `exaggeration` 1,45.
+- **Relieve online**: teselas **Terrarium de AWS Terrain Tiles**
+  (`s3.amazonaws.com/elevation-tiles-prod`, `encoding: "terrarium"`,
+  maxzoom 14, CORS abierto). Satélite: **Esri World Imagery** pegado sobre el
+  relieve.
+- **"Descargar relieve 3D sin datos"**: botón en la vista 3D del explorador y
+  fila "Relieve 3D" en cada zona de **Mapas offline**. Descarga las mismas
+  teselas que generaba `tools/make-dem.py` (bbox de la zona + zooms 10–11,
+  z12 en El Ávila, con un tesela de margen) a `filesDir/relieve/<zona>/` con
+  `manifest.json` ({id, tiles, bytes, encoding, downloadedAt}). El
+  **WebViewAssetLoader** sirve el DEM en
+  `https://appassets.androidplatform.net/relieve/<zona>/<z>/<x>/<y>.png`
+  (handler `InternalStoragePathHandler` en `MainActivity.kt`). Tamaños:
+  Ávila 4,3 · Mérida 6,5 · Pittier 3,0 · Margarita 1,7 · Roraima 2,7 MB.
+- **El APK NO empaqueta DEM, tintes ni glifos** (no existen `assets/dem`,
+  `assets/tint` ni `assets/glyphs`; se eliminaron). Las etiquetas del 3D usan
+  los glifos online de OpenFreeMap (`Noto Sans`), así que sin conexión el 3D
+  muestra el mapa sin nombres.
+- **Sin conexión**: dentro de una zona descargada, el 3D usa la base
+  vectorial PMTiles offline (tierra/agua/senderos/calles/límites, sin tinte) +
+  el relieve ya descargado. Si la ruta está fuera de las zonas y no hay red, el
+  estilo no se puede construir: aviso con toast y vuelve al mapa 2D offline.
+- **3D en vivo durante la grabación**: el botón 3D de la pantalla completa
+  monta MapLibre con el mismo estilo (`record3d.js`, ahora async con tokens de
+  generación para ignorar montajes viejos) y va dibujando el trazo conforme
+  llega el GPS; cambia de base y reacciona a la descarga/liberación del relieve
+  reconstruyéndose sin perder la grabación.
+- Puentes nuevos en `MainActivity.kt`: `demBaseUrl()`, `listDemZones()`,
+  `downloadDem(id, tilesJson)` (descarga en un hilo con validación de ruta,
+  progreso vía `window.onDemProgress` y fin vía `window.onDemReady`),
+  `deleteDem(id)`. `ServidorZonas.kt` no cambió.
+
+## Vista 3D: retirada (b20) — histórico
+
+- Se quitó el 3D completo en b20 (MapLibre, DEM Terrarium, tintes, glifos,
+  ~23 MB del APK) por peso de descarga, batería y estabilidad en gama media.
+- **Reintroducido en b22** con el enfoque descrito arriba: MapLibre vendorizado
+  (~800 KB), relieve online gratis (AWS) y descarga de relieve por zona en
+  lugar de DEM empaquetado. La vista **Relieve 2D** (teselas sombreadas,
+  `assets/relief`) y el **vuelo por la ruta** siguen intactos.
 
 ## Vista 3D experimental (hasta b19 — conservado como referencia en git)
 
@@ -297,7 +338,7 @@ service cloud.firestore {
 7. Probar la puerta de acceso b8: entrar, cerrar la app, abrirla sin conexión,
    cerrar sesión y comprobar que vuelve a pedir cuenta.
 8. Navegación por trazo (avisar desvío) y exportar el vuelo de la ruta como
-   video. La vista 3D ya está en b10 como experimental.
+   video. La vista 3D volvió en b22 con relieve descargable.
 
 
 
