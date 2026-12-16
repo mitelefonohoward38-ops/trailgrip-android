@@ -12,8 +12,8 @@ android {
         applicationId = "com.trailgrip.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 22
-        versionName = "0.1-dev b22"
+        versionCode = 23
+        versionName = "0.1-dev b23"
     }
 
     buildTypes {

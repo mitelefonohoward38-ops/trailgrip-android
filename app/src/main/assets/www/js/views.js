@@ -209,9 +209,12 @@ function openRoute(id) {
           <i data-lucide="map-pin" class="w-3.5 h-3.5 text-lime"></i> ${escapeHtml(r.place)}
           ${r.custom
             ? `<span class="text-gray-500">·</span><span class="text-lime flex items-center gap-0.5"><i data-lucide="footprints" class="w-3.5 h-3.5"></i> Ruta tuya</span>`
-            : `<span class="text-gray-500">·</span>
-               <span class="text-sand flex items-center gap-0.5"><i data-lucide="star" class="w-3 h-3 fill-current"></i> ${r.rating.toFixed(1)}</span>
-               <span class="text-gray-500">(${r.reviews})</span>`}
+            : r.rating
+              ? `<span class="text-gray-500">·</span>
+                 <span class="text-sand flex items-center gap-0.5"><i data-lucide="star" class="w-3 h-3 fill-current"></i> ${r.rating.toFixed(1)}</span>
+                 <span class="text-gray-500">(${r.reviews})</span>`
+              : `<span class="text-gray-500">·</span>
+                 <span class="text-mint flex items-center gap-0.5"><i data-lucide="map" class="w-3 h-3"></i> Verificada</span>`}
         </p>
       </div>
     </div>
