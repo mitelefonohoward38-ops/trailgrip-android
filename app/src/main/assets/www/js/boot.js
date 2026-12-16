@@ -144,12 +144,6 @@ function boot() {
     const gate = $("auth-gate");
     if (gate && !gate.classList.contains("hidden")) return false;
 
-    const map3d = $("map3d-fs");
-    if (map3d && !map3d.classList.contains("hidden")) {
-      closeMap3D();
-      return true;
-    }
-
     const routeMap = $("route-map-fs");
     if (routeMap && !routeMap.classList.contains("hidden")) {
       closeRouteMap();

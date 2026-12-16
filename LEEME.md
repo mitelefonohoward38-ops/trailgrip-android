@@ -2,7 +2,7 @@
 
 App de senderismo para Android (WebView + GPS) enfocada en lo que otras apps
 cobran: rutas ilimitadas, grabación GPS sin conexión, diario y estadísticas.
-Versión en desarrollo: **0.1-dev b19** (APK instalable).
+Versión en desarrollo: **0.1-dev b20** (APK instalable).
 
 Repositorio: https://github.com/mitelefonohoward38-ops/trailgrip-android (privado)
 
@@ -214,7 +214,18 @@ service cloud.firestore {
   avanzado crece de 5,5 a 8 px con borde oscuro de 10–14 px al 85 %, según el
   zoom. Se aplica igual al trazo en vivo del 3D de grabación.
 
-## Vista 3D experimental (desde b10)
+## Vista 3D: retirada (b20)
+
+- Se quitó el 3D completo (MapLibre, DEM Terrarium, tintes, glifos, `map3d.js`
+  y `record3d.js`, ~23 MB del APK). Motivos: peso de descarga, batería y
+  estabilidad en teléfonos gama media; un solo motor de mapas (Leaflet) para
+  toda la app.
+- Sobrevive la vista **Relieve 2D** (teselas sombreadas, `assets/relief`,
+  4 MB) y el **vuelo por la ruta en 2D** con la flecha de rumbo.
+- El código 3D está en el historial de git (hasta b19) por si se reintroduce
+  con un modo ligero o bajo demanda.
+
+## Vista 3D experimental (hasta b19 — conservado como referencia en git)
 
 - Botón **3D** en el explorador de ruta (solo rutas con trazo). Abre
   **MapLibre GL 4.7.1** (`vendor/maplibre-gl.js` + `vendor/pmtiles.js`) con el

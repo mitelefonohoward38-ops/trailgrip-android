@@ -6,17 +6,8 @@
     <meta name="theme-color" content="#07110C" id="theme-color-meta">
     <title>TrailGrip · Senderismo y rutas</title>
     <link rel="stylesheet" href="vendor/leaflet.css">
-    <link rel="stylesheet" href="vendor/maplibre-gl.css">
     <link rel="stylesheet" href="app.css">
     <style>
-        /* La atribución del mapa 3D no debe taparse con la barra de controles. */
-        #map3d .maplibregl-ctrl-bottom-right { bottom: 126px; }
-        #live3d .maplibregl-ctrl-bottom-right { bottom: 126px; }
-        #map3d .maplibregl-ctrl-attrib { font-size: 9px; background: rgba(7, 17, 12, .55); }
-        #live3d .maplibregl-ctrl-attrib { font-size: 9px; background: rgba(7, 17, 12, .55); }
-        #map3d .maplibregl-ctrl-attrib a { color: #9CA3AF; }
-        #live3d .maplibregl-ctrl-attrib a { color: #9CA3AF; }
-
         /* Icono de ubicación estilo Google: cono de rumbo + punto luminoso.
            El cono y el punto rotan por JS según el rumbo del último tramo. */
         .pin-ubicacion { position: relative; width: 0; height: 0; }
@@ -341,10 +332,6 @@
                         class="absolute top-2.5 right-14 w-9 h-9 rounded-xl glass border border-white/15 flex items-center justify-center text-white/85 active:scale-95 transition z-[1300]">
                         <i data-lucide="locate-fixed" class="w-4 h-4"></i>
                     </button>
-                    <button onclick="abrirMapa3D()" aria-label="Ver la grabación en 3D"
-                        class="absolute top-2.5 right-[5.5rem] h-9 px-2 rounded-xl glass border border-lime/40 flex items-center justify-center text-lime text-[10px] font-black active:scale-95 transition z-[1300]">
-                        3D
-                    </button>
                     <button onclick="toggleMapFull()" aria-label="Pantalla completa"
                         class="absolute top-2.5 right-2.5 w-9 h-9 rounded-xl glass border border-white/15 flex items-center justify-center text-white/85 active:scale-95 transition z-[1300]">
                         <i data-lucide="maximize-2" class="w-4 h-4"></i>
@@ -548,7 +535,6 @@
     <!-- Mapa a pantalla completa -->
     <div id="map-fs" class="hidden fixed inset-0 z-[1500] bg-forest-base">
         <div id="map-fs-holder" class="absolute inset-0"></div>
-        <div id="live3d" class="absolute inset-0 hidden"></div>
         <div class="absolute top-14 left-1/2 -translate-x-1/2 z-[1400] flex rounded-xl glass border border-white/15 overflow-hidden text-[10px] font-extrabold shadow-lg">
             <button data-base="mapa" onclick="elegirBase('mapa')" class="px-3 py-2 text-gray-300 transition">Mapa</button>
             <button data-base="satelite" onclick="elegirBase('satelite')" class="px-3 py-2 text-gray-300 border-x border-white/10 transition">Satélite</button>
@@ -558,17 +544,9 @@
             class="absolute top-3 right-3 w-10 h-10 rounded-xl glass border border-white/15 flex items-center justify-center text-white active:scale-95 transition z-[1300]">
             <i data-lucide="minimize-2" class="w-5 h-5"></i>
         </button>
-        <button onclick="alternar3DEnVivo()" id="fs-3d" aria-label="Alternar vista 3D"
-            class="absolute top-3 right-16 z-[1300] h-10 px-3 rounded-xl glass border border-lime/40 text-lime text-[11px] font-black active:scale-95 transition">
-            3D
-        </button>
         <button onclick="centrarMapa()" aria-label="Centrar en mi ubicación"
             class="absolute bottom-16 right-3 w-11 h-11 rounded-full glass border border-white/20 flex items-center justify-center text-white active:scale-95 transition z-[1300] shadow-lg">
             <i data-lucide="locate-fixed" class="w-5 h-5"></i>
-        </button>
-        <button onclick="alternarBrujulaEnVivo()" id="fs-brujula" style="display:none" aria-label="Brújula interactiva"
-            class="absolute bottom-44 right-3 w-11 h-11 rounded-full glass border border-white/20 flex items-center justify-center active:scale-95 transition z-[1300] shadow-lg">
-            <svg viewBox="0 0 24 24" class="w-6 h-6"><g class="aguja" style="transform-origin:12px 12px;transform:rotate(0deg)"><path d="M12 3 L15.2 13 H8.8 Z" fill="#F87171"/><path d="M12 21 L8.8 11 H15.2 Z" fill="#E5E7EB"/><circle cx="12" cy="12" r="1.6" fill="#07110C"/></g></svg>
         </button>
         <div class="absolute top-3 left-3 z-[1300] flex gap-2">
             <span class="text-[11px] font-extrabold bg-forest-base/90 border border-forest-border text-lime px-3 py-2 rounded-xl num" id="fs-dist">--</span>
@@ -610,52 +588,9 @@
                 <button onclick="seguirRuta()" id="rm-seguir" style="display:none" class="h-10 px-3 rounded-full glass border border-lime/40 text-lime text-[11px] font-extrabold items-center gap-1" aria-label="Volver a seguir el trazo">
                     <i data-lucide="locate-fixed" class="w-3.5 h-3.5"></i> Seguir
                 </button>
-                <button onclick="openRoute3D()" id="rm-3d" class="hidden h-10 px-3 rounded-full bg-forest-card border border-lime/40 text-lime text-[11px] font-black" aria-label="Ver la ruta en 3D">3D</button>
                 <span id="rm-pct" class="ml-auto text-[11px] font-extrabold text-lime num">0%</span>
             </div>
             <p id="rm-nota" class="text-[10px] text-gray-400 text-center leading-snug"></p>
-        </div>
-    </div>
-
-    <!-- Vista 3D experimental (MapLibre + relieve offline) -->
-    <div id="map3d-fs" class="hidden fixed inset-0 z-[2060] bg-forest-base">
-        <div id="map3d" class="absolute inset-0"></div>
-        <div class="absolute top-14 left-1/2 -translate-x-1/2 z-[1400] flex rounded-xl glass border border-white/15 overflow-hidden text-[10px] font-extrabold shadow-lg">
-            <button data-base="mapa" onclick="elegirBase('mapa')" class="px-3 py-2 text-gray-300 transition">Mapa</button>
-            <button data-base="satelite" onclick="elegirBase('satelite')" class="px-3 py-2 text-gray-300 border-x border-white/10 transition">Satélite</button>
-            <button data-base="relieve" onclick="elegirBase('relieve')" class="px-3 py-2 text-gray-300 transition">Relieve</button>
-        </div>
-        <div class="absolute top-0 inset-x-0 z-[1400] p-3 pb-10 bg-gradient-to-b from-forest-base via-forest-base/80 to-transparent pointer-events-none flex items-start gap-3">
-            <button onclick="closeMap3D()" class="pointer-events-auto w-10 h-10 rounded-xl glass border border-white/15 flex items-center justify-center text-white shrink-0" aria-label="Cerrar vista 3D">
-                <i data-lucide="arrow-left" class="w-5 h-5"></i>
-            </button>
-            <div class="min-w-0 flex-1 text-right">
-                <p id="m3d-nombre" class="text-sm font-extrabold truncate"></p>
-                <p class="text-[10px] text-lime font-bold">Vista 3D · experimental</p>
-            </div>
-        </div>
-        <div class="absolute bottom-0 inset-x-0 z-[1400] p-4 pt-12 bg-gradient-to-t from-forest-base via-forest-base/90 to-transparent space-y-3">
-            <button onclick="alternarBrujula3D()" id="m3d-brujula" aria-label="Brújula interactiva"
-                class="absolute bottom-44 right-3 w-11 h-11 rounded-full glass border border-white/20 flex items-center justify-center active:scale-95 transition z-[1400] shadow-lg">
-                <svg viewBox="0 0 24 24" class="w-6 h-6"><g class="aguja" style="transform-origin:12px 12px;transform:rotate(0deg)"><path d="M12 3 L15.2 13 H8.8 Z" fill="#F87171"/><path d="M12 21 L8.8 11 H15.2 Z" fill="#E5E7EB"/><circle cx="12" cy="12" r="1.6" fill="#07110C"/></g></svg>
-            </button>
-            <div class="h-1.5 bg-forest-card rounded-full overflow-hidden border border-forest-border">
-                <div id="m3d-barra" class="h-full bg-lime transition-all" style="width:0%"></div>
-            </div>
-            <div class="flex items-center gap-2">
-                <button onclick="toggleVuelo3D()" id="m3d-play" class="w-11 h-11 rounded-full bg-lime text-forest-base flex items-center justify-center shrink-0" aria-label="Reproducir vuelo 3D">
-                    <i data-lucide="play" class="w-4 h-4"></i>
-                </button>
-                <button onclick="reiniciar3D()" class="w-10 h-10 rounded-full glass border border-white/15 text-white flex items-center justify-center shrink-0" aria-label="Reiniciar vuelo 3D">
-                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-                </button>
-                <button onclick="cambiarVel3D()" id="m3d-vel" class="h-10 px-3 rounded-full glass border border-white/15 text-white text-[11px] font-extrabold num" aria-label="Cambiar velocidad del vuelo 3D">1x</button>
-                <button onclick="seguir3D()" id="m3d-seguir" style="display:none" class="h-10 px-3 rounded-full glass border border-lime/40 text-lime text-[11px] font-extrabold items-center gap-1" aria-label="Volver a seguir el vuelo 3D">
-                    <i data-lucide="locate-fixed" class="w-3.5 h-3.5"></i> Seguir
-                </button>
-                <span id="m3d-pct" class="ml-auto text-[11px] font-extrabold text-lime num">0%</span>
-            </div>
-            <p id="m3d-nota" class="text-[10px] text-gray-400 text-center leading-snug"></p>
         </div>
     </div>
 
@@ -733,19 +668,15 @@
 
     <script src="vendor/lucide.min.js"></script>
     <script src="vendor/leaflet.js"></script>
-    <script src="vendor/maplibre-gl.js"></script>
     <script src="vendor/pmtiles.js"></script>
     <script src="js/data.js"></script>
     <script src="js/core.js"></script>
-    <script src="vendor/pmtiles.js"></script>
     <script src="vendor/protomaps-leaflet.js"></script>
     <script src="js/zones.js"></script>
     <script src="js/basemaps.js"></script>
     <script src="js/views.js"></script>
     <script src="js/record.js"></script>
     <script src="js/explore.js"></script>
-    <script src="js/map3d.js"></script>
-    <script src="js/record3d.js"></script>
     <script src="js/native.js"></script>
     <script src="js/boot.js"></script>
 </body>

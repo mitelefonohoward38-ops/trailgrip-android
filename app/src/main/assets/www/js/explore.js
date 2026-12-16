@@ -166,11 +166,6 @@ function montarMapaRuta(pts) {
 
   const vel = $("rm-vel");
   if (vel) vel.textContent = "1x";
-  const boton3d = $("rm-3d");
-  if (boton3d) {
-    const disponible = typeof map3dDisponible === "function" && map3dDisponible();
-    boton3d.classList.toggle("hidden", !disponible);
-  }
   actualizarProgresoRuta();
   actualizarBotonVuelo();
 
